@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OffsetsHub — Memory Offsets Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #e4e4e7;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm">
+          0x
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-semibold text-zinc-100 tracking-tight leading-none">OffsetsHub</h1>
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Loading...
+            </span>
+          </div>
+          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1">Fetching latest offsets...</p>
+        </div>
+      </div>
+
+      <!-- Version Switcher -->
+      <div class="flex items-center gap-2">
+        <label for="versionSelect" class="hidden sm:inline text-xs text-zinc-400 font-medium">Version:</label>
+        <select
+          id="versionSelect"
+          disabled
+          class="bg-zinc-900 border border-zinc-700/80 text-zinc-100 text-xs sm:text-sm font-mono rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 cursor-pointer disabled:opacity-50"
+        ></select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- Status / Error Banner (hidden on success) -->
+    <div id="errorBanner" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+      <span id="errorText"></span>
+      <button onclick="loadOffsets()" class="shrink-0 px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-medium transition-colors">
+        Retry
+      </button>
+    </div>
+
+    <!-- Tabs & Export Toolbar -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 w-fit">
+          <button id="tabOffsets" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm">
+            Offsets
+          </button>
+          <button id="tabDiff" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+            Version Diff
+          </button>
+        </div>
+        <span id="offsetCountBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">0 offsets</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="copyExport('hpp')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+          Copy C++ (.hpp)
+        </button>
+        <button onclick="copyExport('json')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+          Copy JSON
+        </button>
+        <button onclick="copyExport('lua')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+          Copy Lua
+        </button>
+        <button onclick="downloadHpp()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+          Download .hpp
+        </button>
+      </div>
+    </div>
+
+    <!-- Offsets View -->
+    <section id="offsetsView" class="space-y-4">
+      <!-- Search & Category Pills -->
+      <div class="flex flex-col lg:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search by name, category, type, or hex (e.g. 0x1A4)..."
+            class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+          />
+        </div>
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1 lg:pb-0"></div>
+      </div>
+
+      <!-- Table -->
+      <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-800 bg-zinc-900/60 text-[11px] uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4 font-medium">Category</th>
+                <th class="py-3 px-4 font-medium">Name</th>
+                <th class="py-3 px-4 font-medium">Type</th>
+                <th class="py-3 px-4 font-medium">Offset</th>
+                <th class="py-3 px-4 font-medium text-right">Quick Copy</th>
+              </tr>
+            </thead>
+            <tbody id="offsetsTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
+          Loading offsets from JSON...
+        </div>
+      </div>
+    </section>
+
+    <!-- Version Diff View -->
+    <section id="diffView" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-zinc-900/70 border border-zinc-800 text-sm">
+        <span id="diffHeaderText" class="text-zinc-300 font-medium"></span>
+        <div id="diffSummaryBadges" class="flex items-center gap-2 text-xs font-mono"></div>
+      </div>
+
+      <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-800 bg-zinc-900/60 text-[11px] uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4 font-medium">Status</th>
+                <th class="py-3 px-4 font-medium">Category</th>
+                <th class="py-3 px-4 font-medium">Name</th>
+                <th class="py-3 px-4 font-medium">Previous</th>
+                <th class="py-3 px-4 font-medium">Current</th>
+              </tr>
+            </thead>
+            <tbody id="diffTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="diffEmptyState" class="hidden py-12 text-center text-sm text-zinc-500">
+          No differences found (or this is the oldest available version).
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-zinc-900 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg shadow-black/50 flex items-center gap-2"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Copied to clipboard</span>
+  </div>
+
+  <script>
+    // Point this to your .json file path or remote URL
+    const JSON_URL = './offsets.json';
+
+    let versionsData = [];
+    let selectedVersionIndex = 0;
+    let selectedCategory = 'All';
+    let toastTimer = null;
+
+    const versionSelect = document.getElementById('versionSelect');
+    const statusBadge = document.getElementById('statusBadge');
+    const lastUpdatedText = document.getElementById('lastUpdatedText');
+    const offsetCountBadge = document.getElementById('offsetCountBadge');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorText = document.getElementById('errorText');
+    const categoryPills = document.getElementById('categoryPills');
+    const searchInput = document.getElementById('searchInput');
+    const offsetsTableBody = document.getElementById('offsetsTableBody');
+    const emptyState = document.getElementById('emptyState');
+
+    const tabOffsets = document.getElementById('tabOffsets');
+    const tabDiff = document.getElementById('tabDiff');
+    const offsetsView = document.getElementById('offsetsView');
+    const diffView = document.getElementById('diffView');
+    const diffHeaderText = document.getElementById('diffHeaderText');
+    const diffSummaryBadges = document.getElementById('diffSummaryBadges');
+    const diffTableBody = document.getElementById('diffTableBody');
+    const diffEmptyState = document.getElementById('diffEmptyState');
+
+    async function loadOffsets() {
+      errorBanner.classList.add('hidden');
+      statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
+
+      try {
+        const res = await fetch(`${JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${JSON_URL}`);
+
+        const data = await res.json();
+        versionsData = Array.isArray(data) ? data : [data];
+
+        if (!versionsData.length || !Array.isArray(versionsData[0].offsets)) {
+          throw new Error('JSON must be an array of { version, updated, offsets: [...] } objects.');
+        }
+
+        versionSelect.innerHTML = '';
+        versionsData.forEach((v, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = v.version;
+          versionSelect.appendChild(opt);
+        });
+        versionSelect.disabled = false;
+
+        selectedVersionIndex = 0;
+        selectedCategory = 'All';
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
+        emptyState.textContent = 'No offsets match your current search or filter.';
+        renderAll();
+      } catch (err) {
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
+        lastUpdatedText.textContent = 'Failed to load offsets';
+        errorText.textContent = `Could not load ${JSON_URL}: ${err.message}`;
+        errorBanner.classList.remove('hidden');
+        emptyState.textContent = 'Unable to load offsets. Check the JSON file path and serve over HTTP(S).';
+        emptyState.classList.remove('hidden');
+      }
+    }
+
+    function initListeners() {
+      versionSelect.addEventListener('change', (e) => {
+        selectedVersionIndex = Number(e.target.value);
+        selectedCategory = 'All';
+        renderAll();
+      });
+
+      searchInput.addEventListener('input', renderTable);
+      tabOffsets.addEventListener('click', () => switchTab('offsets'));
+      tabDiff.addEventListener('click', () => switchTab('diff'));
+    }
+
+    function switchTab(tab) {
+      const isOffsets = tab === 'offsets';
+      offsetsView.classList.toggle('hidden', !isOffsets);
+      diffView.classList.toggle('hidden', isOffsets);
+
+      tabOffsets.className = isOffsets
+        ? 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm'
+        : 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+      tabDiff.className = !isOffsets
+        ? 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm'
+        : 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+    }
+
+    function getCurrentVersion() {
+      return versionsData[selectedVersionIndex] || null;
+    }
+
+    function renderAll() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      lastUpdatedText.textContent = `Updated ${current.updated}`;
+      offsetCountBadge.textContent = `${current.offsets.length} offsets`;
+      renderCategories();
+      renderTable();
+      renderDiff();
+    }
+
+    function renderCategories() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      const categories = ['All', ...new Set(current.offsets.map((o) => o.category))];
+      categoryPills.innerHTML = '';
+
+      categories.forEach((cat) => {
+        const btn = document.createElement('button');
+        const active = cat === selectedCategory;
+        btn.textContent = cat;
+        btn.className = active
+          ? 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
+          : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors';
+        btn.addEventListener('click', () => {
+          selectedCategory = cat;
+          renderCategories();
+          renderTable();
+        });
+        categoryPills.appendChild(btn);
+      });
+    }
+
+    function renderTable() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      const query = searchInput.value.trim().toLowerCase();
+
+      const filtered = current.offsets.filter((o) => {
+        const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
+        const matchesQuery =
+          !query ||
+          o.name.toLowerCase().includes(query) ||
+          o.category.toLowerCase().includes(query) ||
+          o.type.toLowerCase().includes(query) ||
+          o.value.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      offsetsTableBody.innerHTML = '';
+      emptyState.classList.toggle('hidden', filtered.length > 0);
+
+      filtered.forEach((o) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/50 transition-colors';
+        const cppLine = `constexpr uintptr_t ${o.name} = ${o.value};`;
+        const jsonLine = JSON.stringify({ [o.name]: o.value });
+
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">${o.category}</span>
+          </td>
+          <td class="py-3 px-4 font-mono text-zinc-100 font-medium">${o.name}</td>
+          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${o.type}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${o.value}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button data-copy="${o.value}" data-label="Copied ${o.value}" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">Hex</button>
+              <button data-copy="${cppLine}" data-label="Copied C++ line" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">C++</button>
+              <button data-copy='${jsonLine}' data-label="Copied JSON" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">JSON</button>
+            </div>
+          </td>
+        `;
+        offsetsTableBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          copyToClipboard(btn.getAttribute('data-copy'), btn.getAttribute('data-label'));
+        });
+      });
+    }
+
+    function renderDiff() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      const prev = versionsData[selectedVersionIndex + 1];
+      diffTableBody.innerHTML = '';
+
+      if (!prev) {
+        diffHeaderText.textContent = `${current.version} (oldest version — nothing to compare against)`;
+        diffSummaryBadges.innerHTML = '';
+        diffEmptyState.classList.remove('hidden');
+        return;
+      }
+
+      diffHeaderText.textContent = `Comparing ${current.version} vs ${prev.version}`;
+
+      const currMap = new Map(current.offsets.map((o) => [`${o.category}::${o.name}`, o]));
+      const prevMap = new Map(prev.offsets.map((o) => [`${o.category}::${o.name}`, o]));
+      const diffs = [];
+
+      currMap.forEach((o, key) => {
+        if (!prevMap.has(key)) {
+          diffs.push({ status: 'Added', category: o.category, name: o.name, prev: '—', curr: o.value });
+        } else if (prevMap.get(key).value !== o.value) {
+          diffs.push({ status: 'Updated', category: o.category, name: o.name, prev: prevMap.get(key).value, curr: o.value });
+        }
+      });
+
+      prevMap.forEach((o, key) => {
+        if (!currMap.has(key)) {
+          diffs.push({ status: 'Removed', category: o.category, name: o.name, prev: o.value, curr: '—' });
+        }
+      });
+
+      const added = diffs.filter((d) => d.status === 'Added').length;
+      const updated = diffs.filter((d) => d.status === 'Updated').length;
+      const removed = diffs.filter((d) => d.status === 'Removed').length;
+
+      diffSummaryBadges.innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+${added} Added</span>
+        <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">~${updated} Updated</span>
+        <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">-${removed} Removed</span>
+      `;
+
+      diffEmptyState.classList.toggle('hidden', diffs.length > 0);
+
+      diffs.forEach((d) => {
+        const badgeClass =
+          d.status === 'Added'
+            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+            : d.status === 'Updated'
+            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+            : 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/50 transition-colors';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${d.status}</span>
+          </td>
+          <td class="py-3 px-4 text-zinc-400 text-xs">${d.category}</td>
+          <td class="py-3 px-4 font-mono text-zinc-100">${d.name}</td>
+          <td class="py-3 px-4 font-mono text-zinc-500">${d.prev}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${d.curr}</td>
+        `;
+        diffTableBody.appendChild(tr);
+      });
+    }
+
+    function buildHpp() {
+      const current = getCurrentVersion();
+      if (!current) return '';
+      const grouped = {};
+      current.offsets.forEach((o) => {
+        if (!grouped[o.category]) grouped[o.category] = [];
+        grouped[o.category].push(o);
+      });
+
+      let out = `#pragma once\n#include <cstdint>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
+      Object.entries(grouped).forEach(([cat, items]) => {
+        out += `    namespace ${cat} {\n`;
+        items.forEach((o) => {
+          out += `        constexpr uintptr_t ${o.name} = ${o.value};\n`;
+        });
+        out += `    }\n`;
+      });
+      out += `}\n`;
+      return out;
+    }
+
+    function buildJson() {
+      const current = getCurrentVersion();
+      if (!current) return '';
+      const obj = { version: current.version, updated: current.updated, offsets: {} };
+      current.offsets.forEach((o) => {
+        if (!obj.offsets[o.category]) obj.offsets[o.category] = {};
+        obj.offsets[o.category][o.name] = o.value;
+      });
+      return JSON.stringify(obj, null, 2);
+    }
+
+    function buildLua() {
+      const current = getCurrentVersion();
+      if (!current) return '';
+      const grouped = {};
+      current.offsets.forEach((o) => {
+        if (!grouped[o.category]) grouped[o.category] = [];
+        grouped[o.category].push(o);
+      });
+
+      let out = `-- Version: ${current.version}\nlocal Offsets = {\n`;
+      Object.entries(grouped).forEach(([cat, items]) => {
+        out += `    ${cat} = {\n`;
+        items.forEach((o) => {
+          out += `        ${o.name} = ${o.value},\n`;
+        });
+        out += `    },\n`;
+      });
+      out += `}\n\nreturn Offsets\n`;
+      return out;
+    }
+
+    function copyExport(format) {
+      if (!getCurrentVersion()) return;
+      if (format === 'hpp') copyToClipboard(buildHpp(), 'Copied C++ header (.hpp)');
+      if (format === 'json') copyToClipboard(buildJson(), 'Copied JSON export');
+      if (format === 'lua') copyToClipboard(buildLua(), 'Copied Lua table');
+    }
+
+    function downloadHpp() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      const blob = new Blob([buildHpp()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `offsets-${current.version}.hpp`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded offsets-${current.version}.hpp`);
+    }
+
+    function copyToClipboard(text, message) {
+      navigator.clipboard.writeText(text).then(() => showToast(message));
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    initListeners();
+    loadOffsets();
+  </script>
+</body>
+</html>
