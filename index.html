@@ -144,7 +144,7 @@
           </table>
         </div>
         <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
-          Loading offsets from version files...
+          Loading offsets from version folders...
         </div>
       </div>
     </section>
@@ -189,7 +189,7 @@
   </div>
 
   <script>
-    // Manifest inside Offsets/ listing each version-*.json filename (newest first)
+    // Manifest inside Offsets/ listing each folder's JSON path (newest first)
     const MANIFEST_URL = './versions.json';
 
     let versionsData = [];
@@ -217,14 +217,27 @@
     const diffTableBody = document.getElementById('diffTableBody');
     const diffEmptyState = document.getElementById('diffEmptyState');
 
-    function normalizeVersionEntry(raw, fileName) {
-      const fallbackVersion = fileName.replace(/\.json$/i, '');
+    function toSafeRelativePath(filePath) {
+      return filePath
+        .replace(/^\/+/, '')
+        .split('/')
+        .filter(Boolean)
+        .map((segment) => encodeURIComponent(segment))
+        .join('/');
+    }
+
+    function normalizeVersionEntry(raw, filePath) {
+      const cleaned = filePath.replace(/^\/+/, '');
+      const parts = cleaned.split('/').filter(Boolean);
+      const fallbackVersion =
+        parts.length > 1 ? parts[parts.length - 2] : cleaned.replace(/\.json$/i, '');
+
       if (Array.isArray(raw)) {
-        return { version: fallbackVersion, updated: fileName, offsets: raw };
+        return { version: fallbackVersion, updated: cleaned, offsets: raw };
       }
       return {
         version: raw.version || fallbackVersion,
-        updated: raw.updated || fileName,
+        updated: raw.updated || cleaned,
         offsets: Array.isArray(raw.offsets) ? raw.offsets : [],
       };
     }
@@ -239,18 +252,19 @@
         const manifestRes = await fetch(`${MANIFEST_URL}?${cacheBust}`, { cache: 'no-store' });
         if (!manifestRes.ok) throw new Error(`HTTP ${manifestRes.status} loading ${MANIFEST_URL}`);
 
-        const files = await manifestRes.json();
-        if (!Array.isArray(files) || !files.length) {
-          throw new Error('versions.json must be a non-empty array of version-*.json filenames.');
+        const entries = await manifestRes.json();
+        if (!Array.isArray(entries) || !entries.length) {
+          throw new Error('versions.json must be a non-empty array of version folder JSON paths.');
         }
 
         const loaded = await Promise.all(
-          files.map(async (entry) => {
-            const fileName = typeof entry === 'string' ? entry : entry.file;
-            const res = await fetch(`./${fileName}?${cacheBust}`, { cache: 'no-store' });
-            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
+          entries.map(async (entry) => {
+            const filePath = typeof entry === 'string' ? entry : entry.file;
+            const safePath = toSafeRelativePath(filePath);
+            const res = await fetch(`./${safePath}?${cacheBust}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
             const json = await res.json();
-            return normalizeVersionEntry(json, fileName);
+            return normalizeVersionEntry(json, filePath);
           })
         );
 
@@ -276,7 +290,7 @@
         lastUpdatedText.textContent = 'Failed to load offsets';
         errorText.textContent = `Could not load offsets: ${err.message}`;
         errorBanner.classList.remove('hidden');
-        emptyState.textContent = 'Unable to load version files. Check Offsets/versions.json and filenames.';
+        emptyState.textContent = 'Unable to load version folders. Check Offsets/versions.json and folder paths.';
         emptyState.classList.remove('hidden');
       }
     }
