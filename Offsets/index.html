@@ -23,6 +23,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:4rem}
 .brand{display:flex;align-items:center;gap:.7rem;font:700 1.25rem 'Chakra Petch',sans-serif;letter-spacing:.01em}
+.brand .badge{font-size:.72rem;padding:.18rem .65rem .18rem .5rem}
 .logo{--c:9px;width:2.3rem;height:2.3rem;display:grid;place-items:center;font:700 .82rem 'JetBrains Mono',monospace;color:var(--ink);background:var(--pink);box-shadow:0 0 22px -2px var(--pink)}
 .row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .btn{--c:9px;display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1.05rem;min-height:2.5rem;font-size:.85rem;font-weight:600;background:var(--panel3);border:0;color:var(--text);transition:background .15s,color .15s}
@@ -111,7 +112,7 @@ table.stack-m td:nth-child(4){grid-area:v;align-self:start}table.stack-m td:nth-
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <div class="brand"><div class="logo cut" aria-hidden="true">0x</div><span class="n">OffsetsHub</span></div>
+  <div class="brand"><div class="logo cut" aria-hidden="true">0x</div><span class="n">OffsetsHub</span><span id="statusBadge" class="badge" role="status"><span class="dot"></span>Loading…</span></div>
   <div class="row">
     <label for="versionSelect" class="sr-only">Version</label><select id="versionSelect" class="pill-select" disabled></select>
     <button id="themeBtn" class="btn icon cut" aria-label="Switch to light theme" title="Toggle theme"><svg class="ico" id="themeIcon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"></svg></button>
@@ -129,7 +130,6 @@ table.stack-m td:nth-child(4){grid-area:v;align-self:start}table.stack-m td:nth-
   <div id="errorBanner" class="banner hidden" role="alert"><span id="errorText"></span><button id="retryBtn" class="btn cut">Try again</button></div>
   <section class="hero">
     <div class="hero-main">
-      <span id="statusBadge" class="badge" role="status"><span class="dot"></span>Loading…</span>
       <h2 id="heroVersion">—</h2>
       <p><span id="lastUpdatedText">Fetching the latest data…</span><span id="countBadge" class="sr-only">0 offsets · 0 flags</span></p>
     </div>
