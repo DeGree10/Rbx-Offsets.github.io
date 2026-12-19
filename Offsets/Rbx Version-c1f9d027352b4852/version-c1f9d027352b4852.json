@@ -2,7 +2,7 @@
   "metadata": {
     "dumper": "Aurora-dumper 3.6",
     "roblox_version": "version-c1f9d027352b4852",
-    "total_offsets": 293
+    "total_offsets": 294
   },
   "offsets": {
     "AirProperties": {
@@ -85,15 +85,14 @@
       "Function": 128
     },
     "Functions": {
-      "FindPartOnRay": 18446605351549413712,
-      "FindPartOnRayWithIgnoreList": 18446605351549414160,
-      "FindPartOnRayWithWhitelist": 18446605351548562160,
-      "FireServer": 18446605351550734064,
+      "FindPartOnRay": 18446605565250513232,
+      "FindPartOnRayWithIgnoreList": 18446605565250513680,
+      "FindPartOnRayWithWhitelist": 18446605565249661680,
+      "FireServer": 18446605565251833584,
       "Print": 31094368,
-      "Raycast": 18446605351548560240,
-      "SetParent": 10988496,
+      "Raycast": 18446605565249659760,
       "SetParentInternal": 31430016,
-      "Shapecast": 18446605351549868832
+      "Shapecast": 18446605565250968352
     },
     "GuiBase2D": {
       "AbsolutePosition": 240,
@@ -244,6 +243,9 @@
       "PrimaryPart": 600,
       "Scale": 324
     },
+    "ModuleScript": {
+      "IsRobloxScript": 304
+    },
     "Player": {
       "AccountAge": 916,
       "Character": 720,
@@ -275,6 +277,9 @@
       "DeviceD3D11": 16,
       "LightingValid": 632,
       "SkyboxValid": 653
+    },
+    "ScriptContext": {
+      "RequireBypass": 2904
     },
     "Seat": {
       "Occupant": 512
@@ -348,7 +353,7 @@
       "Text": 2000,
       "TextColor3": 2792,
       "TextDirection": 2440,
-      "TextScaled": 2526,
+      "TextScaled": 1989,
       "TextSize": 2828,
       "TextStrokeColor3": 2804,
       "TextStrokeTransparency": 2832,
