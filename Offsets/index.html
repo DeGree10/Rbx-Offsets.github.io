@@ -148,12 +148,12 @@
         </button>
 
         <div class="relative">
-          <button id="exportMenuBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-zinc-200 transition-colors">
-            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button id="exportMenuBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-zinc-100 transition-colors">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
             Copy / Export
-            <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </button>
@@ -176,6 +176,12 @@
 
             <div class="my-1 border-t border-white/[0.06]"></div>
             <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Downloads</div>
+            <button id="downloadHppBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-emerald-300 hover:bg-emerald-500/10 flex items-center justify-between transition-colors">
+              <span>Download .hpp</span>
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+            </button>
             <button id="downloadJsonBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
               <span>Download .json</span>
               <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -195,13 +201,6 @@
             </label>
           </div>
         </div>
-
-        <button id="downloadHppBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-[0_0_20px_-6px_rgba(16,185,129,0.7)] transition-all">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-          </svg>
-          Download .hpp
-        </button>
       </div>
     </div>
 
@@ -244,36 +243,9 @@
 
     <!-- Offsets & FFlags Shared View -->
     <section id="itemsView" class="space-y-4">
-      <div class="flex flex-col lg:flex-row gap-3">
-        <!-- Search Input -->
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-          <input
-            id="searchInput"
-            type="text"
-            placeholder="Search by name, category, type, or value (e.g. 0x1A4, true)..."
-            class="w-full glass-panel rounded-xl pl-10 pr-16 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all"
-          />
-          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono text-zinc-500 bg-white/[0.04] border border-white/[0.08] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
-        </div>
-
-        <!-- Category Pills -->
-        <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1 lg:pb-0"></div>
-      </div>
-
-      <!-- Active Filter Bar -->
-      <div id="activeFilterBar" class="hidden flex items-center justify-between gap-2 px-1 text-xs text-zinc-400">
-        <span id="filterSummaryText" class="font-mono text-[11px]"></span>
-        <button id="resetFiltersBtn" class="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
-          Reset filters
-        </button>
-      </div>
-
       <!-- Table Card -->
       <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
-        <div class="overflow-x-auto custom-scroll max-h-[68vh]">
+        <div class="overflow-x-auto custom-scroll max-h-[72vh]">
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
               <tr class="text-[11px] uppercase tracking-wider text-zinc-400 select-none">
@@ -315,19 +287,8 @@
         <div id="diffSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
       </div>
 
-      <!-- Diff Search & Status Filter Pills -->
-      <div class="flex flex-col sm:flex-row gap-3">
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-          <input
-            id="diffSearchInput"
-            type="text"
-            placeholder="Filter diff by name, category, or value..."
-            class="w-full glass-panel rounded-xl pl-10 pr-4 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all"
-          />
-        </div>
+      <!-- Diff Status Filter Pills -->
+      <div class="flex items-center justify-end">
         <div id="diffStatusPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
           <button data-status="All" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">All</button>
           <button data-status="Added" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Added</button>
@@ -337,7 +298,7 @@
       </div>
 
       <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
-        <div class="overflow-x-auto custom-scroll max-h-[68vh]">
+        <div class="overflow-x-auto custom-scroll max-h-[72vh]">
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
               <tr class="text-[11px] uppercase tracking-wider text-zinc-400">
@@ -384,7 +345,6 @@
     let versionsData = [];
     let selectedVersionIndex = 0;
     let activeTab = 'offsets';
-    let selectedCategory = 'All';
     let selectedDiffStatus = 'All';
     let includeEnums = true;
     let includeFlagsInExports = true;
@@ -393,8 +353,6 @@
     let sortDir = 'asc';
     let currentPage = 0;
     let diffPage = 0;
-    let searchDebounceTimer = null;
-    let diffSearchDebounceTimer = null;
     let toastTimer = null;
     let refreshTimer = null;
     let visibilityListenerAttached = false;
@@ -410,12 +368,6 @@
     const errorBanner = document.getElementById('errorBanner');
     const errorText = document.getElementById('errorText');
     const retryBtn = document.getElementById('retryBtn');
-    const categoryPills = document.getElementById('categoryPills');
-    const searchInput = document.getElementById('searchInput');
-    const diffSearchInput = document.getElementById('diffSearchInput');
-    const activeFilterBar = document.getElementById('activeFilterBar');
-    const filterSummaryText = document.getElementById('filterSummaryText');
-    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
     const valueColHeader = document.getElementById('valueColHeader');
     const itemsTableBody = document.getElementById('itemsTableBody');
     const emptyState = document.getElementById('emptyState');
@@ -784,11 +736,10 @@
           : -1;
         selectedVersionIndex = preservedIdx >= 0 ? preservedIdx : 0;
         versionSelect.value = String(selectedVersionIndex);
-        selectedCategory = 'All';
 
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
-        emptyState.textContent = 'No entries match your current search or filter.';
+        emptyState.textContent = 'No entries available for this version.';
         renderAll();
 
         if (silent && previousTopVersion && previousTopVersion !== versionsData[0].version) {
@@ -883,15 +834,11 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
       versionSelect.addEventListener('change', (e) => {
         selectedVersionIndex = Number(e.target.value);
-        selectedCategory = 'All';
         renderAll();
       });
 
       includeEnumsToggle.addEventListener('change', (e) => {
         includeEnums = e.target.checked;
-        if (selectedCategory === 'Enums' && !includeEnums) {
-          selectedCategory = 'All';
-        }
         renderAll();
       });
 
@@ -900,42 +847,13 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         renderDiff();
       });
 
-      searchInput.addEventListener('input', () => {
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(() => {
-          currentPage = 0;
-          renderTable();
-        }, 100);
-      });
-
-      diffSearchInput.addEventListener('input', () => {
-        clearTimeout(diffSearchDebounceTimer);
-        diffSearchDebounceTimer = setTimeout(() => {
-          diffPage = 0;
-          renderDiff();
-        }, 100);
-      });
-
-      resetFiltersBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        selectedCategory = 'All';
-        currentPage = 0;
-        renderCategories();
-        renderTable();
-      });
-
-      // Keyboard shortcut: "/" focuses search
       document.addEventListener('keydown', (e) => {
-        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
-          e.preventDefault();
-          (activeTab === 'diff' ? diffSearchInput : searchInput).focus();
-        } else if (e.key === 'Escape') {
+        if (e.key === 'Escape') {
           exportMenu.classList.add('hidden');
           exportMenuBtn.setAttribute('aria-expanded', 'false');
         }
       });
 
-      // Sortable headers
       document.querySelectorAll('.sortable-th').forEach((th) => {
         th.addEventListener('click', () => {
           const key = th.dataset.sort;
@@ -950,7 +868,6 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         });
       });
 
-      // Diff status pills
       document.querySelectorAll('.diff-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
           selectedDiffStatus = pill.dataset.status;
@@ -965,14 +882,12 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         });
       });
 
-      // Autoupdater panel toggle
       toggleApiPanelBtn.addEventListener('click', () => {
         const willOpen = apiPanel.classList.contains('hidden');
         apiPanel.classList.toggle('hidden', !willOpen);
         toggleApiPanelBtn.setAttribute('aria-expanded', String(willOpen));
       });
 
-      // Export dropdown toggle
       exportMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const willOpen = exportMenu.classList.contains('hidden');
@@ -994,8 +909,8 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       document.getElementById('copyHppBtn').addEventListener('click', () => { copyExport('hpp'); exportMenu.classList.add('hidden'); });
       document.getElementById('copyJsonBtn').addEventListener('click', () => { copyExport('json'); exportMenu.classList.add('hidden'); });
       document.getElementById('copyLuaBtn').addEventListener('click', () => { copyExport('lua'); exportMenu.classList.add('hidden'); });
+      document.getElementById('downloadHppBtn').addEventListener('click', () => { downloadHpp(); exportMenu.classList.add('hidden'); });
       document.getElementById('downloadJsonBtn').addEventListener('click', () => { downloadJson(); exportMenu.classList.add('hidden'); });
-      document.getElementById('downloadHppBtn').addEventListener('click', downloadHpp);
 
       document.getElementById('copyManifestUrlBtn').addEventListener('click', () => {
         copyToClipboard(getResolvedUrl('./versions.json'), 'Copied versions.json URL');
@@ -1053,12 +968,9 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       tabDiff.setAttribute('aria-selected', String(tab === 'diff'));
 
       valueColHeader.childNodes[0].nodeValue = tab === 'flags' ? 'Flag Value ' : 'Offset ';
-      selectedCategory = 'All';
 
       if (!isDiff) {
-        const entries = getTabEntries();
-        renderCategories(entries);
-        renderTable(entries);
+        renderTable(getTabEntries());
       } else {
         renderDiff();
       }
@@ -1081,31 +993,8 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       mobileCountBadge.textContent = countText;
       updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
 
-      const entries = getTabEntries(current);
-      renderCategories(entries);
-      renderTable(entries);
+      renderTable(getTabEntries(current));
       renderDiff();
-    }
-
-    function renderCategories(entries = getTabEntries()) {
-      const categories = ['All', ...new Set(entries.map((o) => o.category))];
-      categoryPills.innerHTML = '';
-
-      categories.forEach((cat) => {
-        const btn = document.createElement('button');
-        const active = cat === selectedCategory;
-        btn.textContent = cat;
-        btn.className = active
-          ? 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-          : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.07] hover:text-zinc-200 hover:bg-white/[0.06] transition-colors';
-        btn.addEventListener('click', () => {
-          selectedCategory = cat;
-          currentPage = 0;
-          renderCategories(entries);
-          renderTable(entries);
-        });
-        categoryPills.appendChild(btn);
-      });
     }
 
     function updateSortIndicators() {
@@ -1123,22 +1012,8 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
     }
 
     function renderTable(entries = getTabEntries()) {
-      const query = searchInput.value.trim().toLowerCase();
       const isFlagsTab = activeTab === 'flags';
-
-      let filtered = entries.filter((o) => {
-        const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
-        if (!matchesCat) return false;
-        if (!query) return true;
-        return (
-          o.name.toLowerCase().includes(query) ||
-          o.category.toLowerCase().includes(query) ||
-          o.type.toLowerCase().includes(query) ||
-          o.value.toLowerCase().includes(query)
-        );
-      });
-
-      filtered.sort((a, b) => {
+      const sorted = [...entries].sort((a, b) => {
         const av = String(a[sortKey] ?? '').toLowerCase();
         const bv = String(b[sortKey] ?? '').toLowerCase();
         return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
@@ -1146,20 +1021,14 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
       updateSortIndicators();
 
-      const hasActiveFilter = Boolean(query) || selectedCategory !== 'All';
-      activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
-      if (hasActiveFilter) {
-        filterSummaryText.textContent = `Showing ${filtered.length} of ${entries.length} entries`;
-      }
-
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
       if (currentPage >= totalPages) currentPage = totalPages - 1;
       if (currentPage < 0) currentPage = 0;
 
       const start = currentPage * PAGE_SIZE;
-      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+      const pageItems = sorted.slice(start, start + PAGE_SIZE);
 
-      emptyState.classList.toggle('hidden', filtered.length > 0);
+      emptyState.classList.toggle('hidden', sorted.length > 0);
 
       const fragment = document.createDocumentFragment();
       pageItems.forEach((o) => {
@@ -1206,9 +1075,9 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       const prevBtn = document.getElementById('prevPageBtn');
       const nextBtn = document.getElementById('nextPageBtn');
 
-      if (pager && filtered.length > PAGE_SIZE) {
+      if (pager && sorted.length > PAGE_SIZE) {
         pager.classList.remove('hidden');
-        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${filtered.length} (Page ${currentPage + 1}/${totalPages})`;
+        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${sorted.length} (Page ${currentPage + 1}/${totalPages})`;
         prevBtn.disabled = currentPage === 0;
         nextBtn.disabled = currentPage >= totalPages - 1;
         prevBtn.onclick = () => { currentPage--; renderTable(entries); };
@@ -1273,17 +1142,9 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         <span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">-${removed} Removed</span>
       `;
 
-      const q = diffSearchInput.value.trim().toLowerCase();
-      const diffs = allDiffs.filter((d) => {
-        if (selectedDiffStatus !== 'All' && d.status !== selectedDiffStatus) return false;
-        if (!q) return true;
-        return (
-          d.name.toLowerCase().includes(q) ||
-          d.category.toLowerCase().includes(q) ||
-          d.prev.toLowerCase().includes(q) ||
-          d.curr.toLowerCase().includes(q)
-        );
-      });
+      const diffs = selectedDiffStatus === 'All'
+        ? allDiffs
+        : allDiffs.filter((d) => d.status === selectedDiffStatus);
 
       diffEmptyState.classList.toggle('hidden', diffs.length > 0);
 
