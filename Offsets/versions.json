@@ -1,4 +1,7 @@
 [
-  "Rbx Version-c1f9d027352b4852/version-c1f9d027352b4852.json",
-  "Rbx Version-43c2aca1168645f1/version-43c2aca1168645f1.json"
+  {
+    "folder": "Rbx Version-c1f9d027352b4852",
+    "offsets": "Offsets.json",
+    "fflags": "FFlags.json"
+  }
 ]
