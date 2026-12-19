@@ -71,17 +71,17 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
 
-    <!-- Status / Error Banner (hidden on success) -->
+    <!-- Status / Error Banner -->
     <div id="errorBanner" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
       <span id="errorText"></span>
-      <button onclick="loadOffsets()" class="shrink-0 px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-medium transition-colors">
+      <button id="retryBtn" class="shrink-0 px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-medium transition-colors">
         Retry
       </button>
     </div>
 
     <!-- Tabs & Export Toolbar -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 w-fit">
           <button id="tabOffsets" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm">
             Offsets
@@ -91,19 +91,23 @@
           </button>
         </div>
         <span id="offsetCountBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">0 offsets</span>
+        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
+          <input id="includeEnumsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-emerald-500 focus:ring-emerald-500/40" />
+          Include Enums
+        </label>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="copyExport('hpp')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+        <button id="copyHppBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
           Copy C++ (.hpp)
         </button>
-        <button onclick="copyExport('json')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+        <button id="copyJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
           Copy JSON
         </button>
-        <button onclick="copyExport('lua')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+        <button id="copyLuaBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
           Copy Lua
         </button>
-        <button onclick="downloadHpp()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+        <button id="downloadHppBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
           Download .hpp
         </button>
       </div>
@@ -195,14 +199,17 @@
     let versionsData = [];
     let selectedVersionIndex = 0;
     let selectedCategory = 'All';
+    let includeEnums = true;
     let toastTimer = null;
 
     const versionSelect = document.getElementById('versionSelect');
     const statusBadge = document.getElementById('statusBadge');
     const lastUpdatedText = document.getElementById('lastUpdatedText');
     const offsetCountBadge = document.getElementById('offsetCountBadge');
+    const includeEnumsToggle = document.getElementById('includeEnumsToggle');
     const errorBanner = document.getElementById('errorBanner');
     const errorText = document.getElementById('errorText');
+    const retryBtn = document.getElementById('retryBtn');
     const categoryPills = document.getElementById('categoryPills');
     const searchInput = document.getElementById('searchInput');
     const offsetsTableBody = document.getElementById('offsetsTableBody');
@@ -217,8 +224,21 @@
     const diffTableBody = document.getElementById('diffTableBody');
     const diffEmptyState = document.getElementById('diffEmptyState');
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function toCppIdentifier(name, fallback = 'Item') {
+      const cleaned = String(name).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
+      return cleaned || fallback;
+    }
+
     function toSafeRelativePath(filePath) {
-      return filePath
+      return String(filePath)
         .replace(/^\/+/, '')
         .split('/')
         .filter(Boolean)
@@ -226,20 +246,91 @@
         .join('/');
     }
 
+    function formatHex(val) {
+      if (typeof val === 'string') return val.trim();
+      if (typeof val === 'bigint') {
+        const unsigned = val < 0n ? BigInt.asUintN(64, val) : val;
+        return '0x' + unsigned.toString(16).toUpperCase();
+      }
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        const bi = BigInt(Math.trunc(val));
+        const unsigned = bi < 0n ? BigInt.asUintN(64, bi) : bi;
+        return '0x' + unsigned.toString(16).toUpperCase();
+      }
+      return String(val ?? '');
+    }
+
+    function inferType(category, name) {
+      if (category === 'Functions') return 'address';
+      if (category === 'Enums') return 'enum';
+      if (
+        /(Id|Pointer|Workspace|Camera|Character|Player|Primitive|Parent|Occupant|PrimaryPart|World|RenderView|FakeDataModel|RealDataModel|ClassDescriptor|NameContainer|Atmosphere|Sky|LruHolder|CachedItem|Creator|DeviceD3D11|Head|Next|Function|RequireBypass|AllTypes)$/i.test(name) ||
+        /^Children(Start|End)$/i.test(name)
+      ) {
+        return 'uintptr_t';
+      }
+      return 'offset';
+    }
+
     function normalizeVersionEntry(raw, filePath) {
-      const cleaned = filePath.replace(/^\/+/, '');
+      const cleaned = String(filePath).replace(/^\/+/, '');
       const parts = cleaned.split('/').filter(Boolean);
       const fallbackVersion =
         parts.length > 1 ? parts[parts.length - 2] : cleaned.replace(/\.json$/i, '');
 
+      const meta = raw && typeof raw.metadata === 'object' ? raw.metadata : {};
+      const version = meta.roblox_version || raw?.version || fallbackVersion;
+      const updated = meta.dumper
+        ? `${meta.dumper}${meta.total_offsets ? ` (${meta.total_offsets} dumped)` : ''}`
+        : raw?.updated || cleaned;
+
+      // 1) Already normalized array
       if (Array.isArray(raw)) {
-        return { version: fallbackVersion, updated: cleaned, offsets: raw };
+        return { version, updated, offsets: raw };
       }
-      return {
-        version: raw.version || fallbackVersion,
-        updated: raw.updated || cleaned,
-        offsets: Array.isArray(raw.offsets) ? raw.offsets : [],
-      };
+
+      // 2) Array-based offsets field
+      if (Array.isArray(raw?.offsets)) {
+        const normalized = raw.offsets.map((o) => ({
+          category: String(o.category ?? 'General'),
+          name: String(o.name ?? 'Unknown'),
+          type: String(o.type ?? inferType(o.category ?? 'General', o.name ?? '')),
+          value: formatHex(o.value),
+        }));
+        return { version, updated, offsets: normalized };
+      }
+
+      // 3) Aurora-dumper nested object format: { offsets: { Cat: { Name: val } }, enums: { ... } }
+      const flat = [];
+      if (raw?.offsets && typeof raw.offsets === 'object') {
+        for (const [category, entries] of Object.entries(raw.offsets)) {
+          if (!entries || typeof entries !== 'object') continue;
+          for (const [name, val] of Object.entries(entries)) {
+            flat.push({
+              category,
+              name,
+              type: inferType(category, name),
+              value: formatHex(val),
+            });
+          }
+        }
+      }
+
+      if (raw?.enums && typeof raw.enums === 'object') {
+        for (const [enumName, entries] of Object.entries(raw.enums)) {
+          if (!entries || typeof entries !== 'object') continue;
+          for (const [name, val] of Object.entries(entries)) {
+            flat.push({
+              category: 'Enums',
+              name: `${enumName}.${name}`,
+              type: 'enum',
+              value: formatHex(val),
+            });
+          }
+        }
+      }
+
+      return { version, updated, offsets: flat };
     }
 
     async function loadOffsets() {
@@ -295,16 +386,38 @@
       }
     }
 
+    function getActiveOffsets(versionObj = getCurrentVersion()) {
+      if (!versionObj) return [];
+      return includeEnums
+        ? versionObj.offsets
+        : versionObj.offsets.filter((o) => o.category !== 'Enums');
+    }
+
     function initListeners() {
+      retryBtn.addEventListener('click', loadOffsets);
+
       versionSelect.addEventListener('change', (e) => {
         selectedVersionIndex = Number(e.target.value);
         selectedCategory = 'All';
         renderAll();
       });
 
+      includeEnumsToggle.addEventListener('change', (e) => {
+        includeEnums = e.target.checked;
+        if (selectedCategory === 'Enums' && !includeEnums) {
+          selectedCategory = 'All';
+        }
+        renderAll();
+      });
+
       searchInput.addEventListener('input', renderTable);
       tabOffsets.addEventListener('click', () => switchTab('offsets'));
       tabDiff.addEventListener('click', () => switchTab('diff'));
+
+      document.getElementById('copyHppBtn').addEventListener('click', () => copyExport('hpp'));
+      document.getElementById('copyJsonBtn').addEventListener('click', () => copyExport('json'));
+      document.getElementById('copyLuaBtn').addEventListener('click', () => copyExport('lua'));
+      document.getElementById('downloadHppBtn').addEventListener('click', downloadHpp);
     }
 
     function switchTab(tab) {
@@ -327,17 +440,16 @@
     function renderAll() {
       const current = getCurrentVersion();
       if (!current) return;
+      const active = getActiveOffsets(current);
       lastUpdatedText.textContent = `Updated ${current.updated}`;
-      offsetCountBadge.textContent = `${current.offsets.length} offsets`;
-      renderCategories();
-      renderTable();
+      offsetCountBadge.textContent = `${active.length} offsets`;
+      renderCategories(active);
+      renderTable(active);
       renderDiff();
     }
 
-    function renderCategories() {
-      const current = getCurrentVersion();
-      if (!current) return;
-      const categories = ['All', ...new Set(current.offsets.map((o) => o.category))];
+    function renderCategories(activeOffsets = getActiveOffsets()) {
+      const categories = ['All', ...new Set(activeOffsets.map((o) => o.category))];
       categoryPills.innerHTML = '';
 
       categories.forEach((cat) => {
@@ -349,19 +461,17 @@
           : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors';
         btn.addEventListener('click', () => {
           selectedCategory = cat;
-          renderCategories();
-          renderTable();
+          renderCategories(activeOffsets);
+          renderTable(activeOffsets);
         });
         categoryPills.appendChild(btn);
       });
     }
 
-    function renderTable() {
-      const current = getCurrentVersion();
-      if (!current) return;
+    function renderTable(activeOffsets = getActiveOffsets()) {
       const query = searchInput.value.trim().toLowerCase();
 
-      const filtered = current.offsets.filter((o) => {
+      const filtered = activeOffsets.filter((o) => {
         const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
         const matchesQuery =
           !query ||
@@ -378,31 +488,32 @@
       filtered.forEach((o) => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-zinc-900/50 transition-colors';
-        const cppLine = `constexpr uintptr_t ${o.name} = ${o.value};`;
+
+        const cppIdent = toCppIdentifier(o.name);
+        const cppLine = `constexpr uintptr_t ${cppIdent} = ${o.value};`;
         const jsonLine = JSON.stringify({ [o.name]: o.value });
 
         tr.innerHTML = `
           <td class="py-3 px-4">
-            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">${o.category}</span>
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">${escapeHtml(o.category)}</span>
           </td>
-          <td class="py-3 px-4 font-mono text-zinc-100 font-medium">${o.name}</td>
-          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${o.type}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${o.value}</td>
+          <td class="py-3 px-4 font-mono text-zinc-100 font-medium">${escapeHtml(o.name)}</td>
+          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${escapeHtml(o.type)}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(o.value)}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <div class="inline-flex items-center gap-1.5">
-              <button data-copy="${o.value}" data-label="Copied ${o.value}" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">Hex</button>
-              <button data-copy="${cppLine}" data-label="Copied C++ line" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">C++</button>
-              <button data-copy='${jsonLine}' data-label="Copied JSON" class="copy-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">JSON</button>
+              <button class="btn-hex px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">Hex</button>
+              <button class="btn-cpp px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">C++</button>
+              <button class="btn-json px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">JSON</button>
             </div>
           </td>
         `;
-        offsetsTableBody.appendChild(tr);
-      });
 
-      document.querySelectorAll('.copy-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          copyToClipboard(btn.getAttribute('data-copy'), btn.getAttribute('data-label'));
-        });
+        tr.querySelector('.btn-hex').addEventListener('click', () => copyToClipboard(o.value, `Copied ${o.value}`));
+        tr.querySelector('.btn-cpp').addEventListener('click', () => copyToClipboard(cppLine, 'Copied C++ line'));
+        tr.querySelector('.btn-json').addEventListener('click', () => copyToClipboard(jsonLine, 'Copied JSON'));
+
+        offsetsTableBody.appendChild(tr);
       });
     }
 
@@ -419,10 +530,13 @@
         return;
       }
 
+      const currOffsets = getActiveOffsets(current);
+      const prevOffsets = getActiveOffsets(prev);
+
       diffHeaderText.textContent = `Comparing ${current.version} vs ${prev.version}`;
 
-      const currMap = new Map(current.offsets.map((o) => [`${o.category}::${o.name}`, o]));
-      const prevMap = new Map(prev.offsets.map((o) => [`${o.category}::${o.name}`, o]));
+      const currMap = new Map(currOffsets.map((o) => [`${o.category}::${o.name}`, o]));
+      const prevMap = new Map(prevOffsets.map((o) => [`${o.category}::${o.name}`, o]));
       const diffs = [];
 
       currMap.forEach((o, key) => {
@@ -463,12 +577,12 @@
         tr.className = 'hover:bg-zinc-900/50 transition-colors';
         tr.innerHTML = `
           <td class="py-3 px-4">
-            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${d.status}</span>
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${escapeHtml(d.status)}</span>
           </td>
-          <td class="py-3 px-4 text-zinc-400 text-xs">${d.category}</td>
-          <td class="py-3 px-4 font-mono text-zinc-100">${d.name}</td>
-          <td class="py-3 px-4 font-mono text-zinc-500">${d.prev}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${d.curr}</td>
+          <td class="py-3 px-4 text-zinc-400 text-xs">${escapeHtml(d.category)}</td>
+          <td class="py-3 px-4 font-mono text-zinc-100">${escapeHtml(d.name)}</td>
+          <td class="py-3 px-4 font-mono text-zinc-500">${escapeHtml(d.prev)}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(d.curr)}</td>
         `;
         diffTableBody.appendChild(tr);
       });
@@ -478,16 +592,17 @@
       const current = getCurrentVersion();
       if (!current) return '';
       const grouped = {};
-      current.offsets.forEach((o) => {
-        if (!grouped[o.category]) grouped[o.category] = [];
-        grouped[o.category].push(o);
+      getActiveOffsets(current).forEach((o) => {
+        const cat = toCppIdentifier(o.category, 'General');
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
       });
 
       let out = `#pragma once\n#include <cstdint>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
       Object.entries(grouped).forEach(([cat, items]) => {
         out += `    namespace ${cat} {\n`;
         items.forEach((o) => {
-          out += `        constexpr uintptr_t ${o.name} = ${o.value};\n`;
+          out += `        constexpr uintptr_t ${o.ident} = ${o.value};\n`;
         });
         out += `    }\n`;
       });
@@ -499,7 +614,7 @@
       const current = getCurrentVersion();
       if (!current) return '';
       const obj = { version: current.version, updated: current.updated, offsets: {} };
-      current.offsets.forEach((o) => {
+      getActiveOffsets(current).forEach((o) => {
         if (!obj.offsets[o.category]) obj.offsets[o.category] = {};
         obj.offsets[o.category][o.name] = o.value;
       });
@@ -510,16 +625,17 @@
       const current = getCurrentVersion();
       if (!current) return '';
       const grouped = {};
-      current.offsets.forEach((o) => {
-        if (!grouped[o.category]) grouped[o.category] = [];
-        grouped[o.category].push(o);
+      getActiveOffsets(current).forEach((o) => {
+        const cat = toCppIdentifier(o.category, 'General');
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
       });
 
       let out = `-- Version: ${current.version}\nlocal Offsets = {\n`;
       Object.entries(grouped).forEach(([cat, items]) => {
         out += `    ${cat} = {\n`;
         items.forEach((o) => {
-          out += `        ${o.name} = ${o.value},\n`;
+          out += `        ${o.ident} = ${o.value},\n`;
         });
         out += `    },\n`;
       });
