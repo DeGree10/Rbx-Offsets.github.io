@@ -107,11 +107,38 @@
         <button id="copyLuaBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
           Copy Lua
         </button>
+        <button id="downloadJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
+          Download .json
+        </button>
         <button id="downloadHppBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
           Download .hpp
         </button>
       </div>
     </div>
+
+    <!-- Autoupdater Endpoints & Snippets -->
+    <details class="rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3">
+      <summary class="cursor-pointer text-xs font-medium text-zinc-300 flex items-center justify-between">
+        <span>Autoupdater Endpoints &amp; Snippets</span>
+        <span class="font-mono text-[11px] text-emerald-400">versions.json · Direct JSON</span>
+      </summary>
+      <div class="mt-3 space-y-3 text-xs">
+        <div class="grid sm:grid-cols-2 gap-2 font-mono">
+          <button id="copyManifestUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
+            Copy versions.json URL
+          </button>
+          <button id="copyActiveUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
+            Copy Active JSON URL
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="copyCsSnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy C#</button>
+          <button id="copyPySnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy Python</button>
+          <button id="copyPsSnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy PowerShell</button>
+        </div>
+        <pre id="updaterSnippetBox" class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 font-mono text-[11px] text-zinc-300 overflow-x-auto"></pre>
+      </div>
+    </details>
 
     <!-- Offsets View -->
     <section id="offsetsView" class="space-y-4">
@@ -201,6 +228,7 @@
     let selectedVersionIndex = 0;
     let selectedCategory = 'All';
     let includeEnums = true;
+    let activeSnippetLang = 'cs';
     let toastTimer = null;
     let refreshTimer = null;
     let lastManifestSignature = '';
@@ -217,6 +245,7 @@
     const searchInput = document.getElementById('searchInput');
     const offsetsTableBody = document.getElementById('offsetsTableBody');
     const emptyState = document.getElementById('emptyState');
+    const updaterSnippetBox = document.getElementById('updaterSnippetBox');
 
     const tabOffsets = document.getElementById('tabOffsets');
     const tabDiff = document.getElementById('tabDiff');
@@ -249,6 +278,10 @@
         .join('/');
     }
 
+    function getResolvedUrl(relPath) {
+      return new URL(relPath, window.location.href).toString();
+    }
+
     function formatHex(val) {
       if (typeof val === 'string') return val.trim();
       if (typeof val === 'bigint') {
@@ -275,31 +308,11 @@
       return 'offset';
     }
 
-    function parseVersionScore(entry) {
-      if (typeof entry?.timestamp === 'number' && Number.isFinite(entry.timestamp)) {
-        return entry.timestamp;
-      }
-      const dateMatch = String(entry?.updated || '').match(/\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?/);
-      if (dateMatch) {
-        const parsed = Date.parse(dateMatch[0]);
-        if (!Number.isNaN(parsed)) return parsed;
-      }
-      return null;
-    }
-
     function sortNewestFirst(items) {
       const hasExplicitOrder = items.some((item) => item.hasExplicitOrder);
       if (hasExplicitOrder) {
         return [...items].sort((a, b) => b.order - a.order);
       }
-
-      const allHaveScores = items.every((item) => parseVersionScore(item.normalized) !== null);
-      if (allHaveScores) {
-        return [...items].sort(
-          (a, b) => parseVersionScore(b.normalized) - parseVersionScore(a.normalized)
-        );
-      }
-
       return items;
     }
 
@@ -316,7 +329,7 @@
         : raw?.updated || cleaned;
 
       if (Array.isArray(raw)) {
-        return { version, updated, offsets: raw };
+        return { version, updated, sourcePath: cleaned, offsets: raw };
       }
 
       if (Array.isArray(raw?.offsets)) {
@@ -326,7 +339,7 @@
           type: String(o.type ?? inferType(o.category ?? 'General', o.name ?? '')),
           value: formatHex(o.value),
         }));
-        return { version, updated, offsets: normalized };
+        return { version, updated, sourcePath: cleaned, offsets: normalized };
       }
 
       const flat = [];
@@ -358,7 +371,7 @@
         }
       }
 
-      return { version, updated, offsets: flat };
+      return { version, updated, sourcePath: cleaned, offsets: flat };
     }
 
     async function loadOffsets({ silent = false } = {}) {
@@ -392,9 +405,6 @@
             if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
             const json = await res.json();
             const normalized = normalizeVersionEntry(json, filePath);
-            if (isObj && entry.timestamp !== undefined) {
-              normalized.timestamp = entry.timestamp;
-            }
             return {
               normalized,
               hasExplicitOrder: isObj && typeof entry.order === 'number',
@@ -465,6 +475,31 @@
         : versionObj.offsets.filter((o) => o.category !== 'Enums');
     }
 
+    function getUpdaterSnippet(lang = activeSnippetLang) {
+      const manifestUrl = getResolvedUrl('./versions.json');
+      const baseUrl = getResolvedUrl('./');
+
+      if (lang === 'py') {
+        return `import urllib.request, json
+versions = json.loads(urllib.request.urlopen("${manifestUrl}").read())
+first = versions[0] if isinstance(versions[0], str) else versions[0]["file"]
+data = json.loads(urllib.request.urlopen("${baseUrl}" + first.lstrip("/").replace(" ", "%20")).read())
+print(data.get("metadata", {}).get("roblox_version"))`;
+      }
+      if (lang === 'ps') {
+        return `$versions = Invoke-RestMethod "${manifestUrl}"
+$first = if ($versions[0] -is [string]) { $versions[0] } else { $versions[0].file }
+$url = "${baseUrl}" + ($first.TrimStart("/") -replace " ", "%20")
+$data = Invoke-RestMethod $url
+Write-Host "Version: $($data.metadata.roblox_version)"`;
+      }
+      return `using System.Text.Json;
+using var http = new HttpClient();
+var versions = JsonDocument.Parse(await http.GetStringAsync("${manifestUrl}")).RootElement;
+var first = versions[0].ValueKind == JsonValueKind.String ? versions[0].GetString() : versions[0].GetProperty("file").GetString();
+var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.TrimStart('/')));`;
+    }
+
     function initListeners() {
       retryBtn.addEventListener('click', () => loadOffsets());
 
@@ -489,7 +524,30 @@
       document.getElementById('copyHppBtn').addEventListener('click', () => copyExport('hpp'));
       document.getElementById('copyJsonBtn').addEventListener('click', () => copyExport('json'));
       document.getElementById('copyLuaBtn').addEventListener('click', () => copyExport('lua'));
+      document.getElementById('downloadJsonBtn').addEventListener('click', downloadJson);
       document.getElementById('downloadHppBtn').addEventListener('click', downloadHpp);
+
+      document.getElementById('copyManifestUrlBtn').addEventListener('click', () => {
+        copyToClipboard(getResolvedUrl('./versions.json'), 'Copied versions.json URL');
+      });
+
+      document.getElementById('copyActiveUrlBtn').addEventListener('click', () => {
+        const current = getCurrentVersion();
+        if (!current?.sourcePath) return;
+        const url = getResolvedUrl(`./${toSafeRelativePath(current.sourcePath)}`);
+        copyToClipboard(url, 'Copied active JSON URL');
+      });
+
+      const selectSnippet = (lang, label) => {
+        activeSnippetLang = lang;
+        const code = getUpdaterSnippet(lang);
+        updaterSnippetBox.textContent = code;
+        copyToClipboard(code, label);
+      };
+
+      document.getElementById('copyCsSnippetBtn').addEventListener('click', () => selectSnippet('cs', 'Copied C# snippet'));
+      document.getElementById('copyPySnippetBtn').addEventListener('click', () => selectSnippet('py', 'Copied Python snippet'));
+      document.getElementById('copyPsSnippetBtn').addEventListener('click', () => selectSnippet('ps', 'Copied PowerShell snippet'));
     }
 
     function switchTab(tab) {
@@ -515,6 +573,7 @@
       const active = getActiveOffsets(current);
       lastUpdatedText.textContent = `Updated ${current.updated}`;
       offsetCountBadge.textContent = `${active.length} offsets`;
+      updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
       renderCategories(active);
       renderTable(active);
       renderDiff();
@@ -720,6 +779,19 @@
       if (format === 'hpp') copyToClipboard(buildHpp(), 'Copied C++ header (.hpp)');
       if (format === 'json') copyToClipboard(buildJson(), 'Copied JSON export');
       if (format === 'lua') copyToClipboard(buildLua(), 'Copied Lua table');
+    }
+
+    function downloadJson() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      const blob = new Blob([buildJson()], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `offsets-${current.version}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded offsets-${current.version}.json`);
     }
 
     function downloadHpp() {
