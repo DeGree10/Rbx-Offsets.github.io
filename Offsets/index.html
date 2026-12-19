@@ -193,14 +193,17 @@
   </div>
 
   <script>
-    // Manifest inside Offsets/ listing each folder's JSON path (newest first)
+    // Manifest inside Offsets/ listing each folder's JSON path
     const MANIFEST_URL = './versions.json';
+    const AUTO_REFRESH_MS = 60_000; // Set to 0 to disable background polling
 
     let versionsData = [];
     let selectedVersionIndex = 0;
     let selectedCategory = 'All';
     let includeEnums = true;
     let toastTimer = null;
+    let refreshTimer = null;
+    let lastManifestSignature = '';
 
     const versionSelect = document.getElementById('versionSelect');
     const statusBadge = document.getElementById('statusBadge');
@@ -272,6 +275,34 @@
       return 'offset';
     }
 
+    function parseVersionScore(entry) {
+      if (typeof entry?.timestamp === 'number' && Number.isFinite(entry.timestamp)) {
+        return entry.timestamp;
+      }
+      const dateMatch = String(entry?.updated || '').match(/\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?/);
+      if (dateMatch) {
+        const parsed = Date.parse(dateMatch[0]);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      return null;
+    }
+
+    function sortNewestFirst(items) {
+      const hasExplicitOrder = items.some((item) => item.hasExplicitOrder);
+      if (hasExplicitOrder) {
+        return [...items].sort((a, b) => b.order - a.order);
+      }
+
+      const allHaveScores = items.every((item) => parseVersionScore(item.normalized) !== null);
+      if (allHaveScores) {
+        return [...items].sort(
+          (a, b) => parseVersionScore(b.normalized) - parseVersionScore(a.normalized)
+        );
+      }
+
+      return items;
+    }
+
     function normalizeVersionEntry(raw, filePath) {
       const cleaned = String(filePath).replace(/^\/+/, '');
       const parts = cleaned.split('/').filter(Boolean);
@@ -284,12 +315,10 @@
         ? `${meta.dumper}${meta.total_offsets ? ` (${meta.total_offsets} dumped)` : ''}`
         : raw?.updated || cleaned;
 
-      // 1) Already normalized array
       if (Array.isArray(raw)) {
         return { version, updated, offsets: raw };
       }
 
-      // 2) Array-based offsets field
       if (Array.isArray(raw?.offsets)) {
         const normalized = raw.offsets.map((o) => ({
           category: String(o.category ?? 'General'),
@@ -300,7 +329,6 @@
         return { version, updated, offsets: normalized };
       }
 
-      // 3) Aurora-dumper nested object format: { offsets: { Cat: { Name: val } }, enums: { ... } }
       const flat = [];
       if (raw?.offsets && typeof raw.offsets === 'object') {
         for (const [category, entries] of Object.entries(raw.offsets)) {
@@ -333,10 +361,12 @@
       return { version, updated, offsets: flat };
     }
 
-    async function loadOffsets() {
-      errorBanner.classList.add('hidden');
-      statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-      statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
+    async function loadOffsets({ silent = false } = {}) {
+      if (!silent) {
+        errorBanner.classList.add('hidden');
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
+      }
 
       try {
         const cacheBust = `t=${Date.now()}`;
@@ -348,34 +378,59 @@
           throw new Error('versions.json must be a non-empty array of version folder JSON paths.');
         }
 
+        const signature = JSON.stringify(entries);
+        if (silent && signature === lastManifestSignature && versionsData.length) {
+          return;
+        }
+
         const loaded = await Promise.all(
-          entries.map(async (entry) => {
-            const filePath = typeof entry === 'string' ? entry : entry.file;
+          entries.map(async (entry, idx) => {
+            const isObj = typeof entry === 'object' && entry !== null;
+            const filePath = isObj ? entry.file : entry;
             const safePath = toSafeRelativePath(filePath);
             const res = await fetch(`./${safePath}?${cacheBust}`, { cache: 'no-store' });
             if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
             const json = await res.json();
-            return normalizeVersionEntry(json, filePath);
+            const normalized = normalizeVersionEntry(json, filePath);
+            if (isObj && entry.timestamp !== undefined) {
+              normalized.timestamp = entry.timestamp;
+            }
+            return {
+              normalized,
+              hasExplicitOrder: isObj && typeof entry.order === 'number',
+              order: isObj && typeof entry.order === 'number' ? entry.order : (entries.length - idx),
+            };
           })
         );
 
-        versionsData = loaded;
+        const previousTopVersion = versionsData[0]?.version;
+        versionsData = sortNewestFirst(loaded).map((item) => item.normalized);
+        lastManifestSignature = signature;
 
         versionSelect.innerHTML = '';
         versionsData.forEach((v, idx) => {
           const opt = document.createElement('option');
           opt.value = idx;
-          opt.textContent = v.version;
+          opt.textContent = idx === 0 ? `${v.version} (latest)` : v.version;
           versionSelect.appendChild(opt);
         });
         versionSelect.disabled = false;
 
+        // Always snap back to the newest version on load/refresh
         selectedVersionIndex = 0;
+        versionSelect.value = '0';
         selectedCategory = 'All';
+
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
         emptyState.textContent = 'No offsets match your current search or filter.';
         renderAll();
+
+        if (silent && previousTopVersion && previousTopVersion !== versionsData[0].version) {
+          showToast(`Updated to ${versionsData[0].version}`);
+        }
       } catch (err) {
+        if (silent) return;
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
         lastUpdatedText.textContent = 'Failed to load offsets';
@@ -386,6 +441,23 @@
       }
     }
 
+    function startAutoRefresh() {
+      clearInterval(refreshTimer);
+      if (!AUTO_REFRESH_MS) return;
+
+      refreshTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          loadOffsets({ silent: true });
+        }
+      }, AUTO_REFRESH_MS);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          loadOffsets({ silent: true });
+        }
+      });
+    }
+
     function getActiveOffsets(versionObj = getCurrentVersion()) {
       if (!versionObj) return [];
       return includeEnums
@@ -394,7 +466,7 @@
     }
 
     function initListeners() {
-      retryBtn.addEventListener('click', loadOffsets);
+      retryBtn.addEventListener('click', () => loadOffsets());
 
       versionSelect.addEventListener('change', (e) => {
         selectedVersionIndex = Number(e.target.value);
@@ -410,7 +482,7 @@
         renderAll();
       });
 
-      searchInput.addEventListener('input', renderTable);
+      searchInput.addEventListener('input', () => renderTable());
       tabOffsets.addEventListener('click', () => switchTab('offsets'));
       tabDiff.addEventListener('click', () => switchTab('diff'));
 
@@ -679,6 +751,7 @@
 
     initListeners();
     loadOffsets();
+    startAutoRefresh();
   </script>
 </body>
 </html>
