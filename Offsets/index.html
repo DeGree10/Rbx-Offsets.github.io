@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OffsetsHub — Memory Offsets Tracker</title>
+  <title>OffsetsHub — Memory Offsets &amp; FFlags Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,7 +52,7 @@
               Loading...
             </span>
           </div>
-          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1">Fetching latest offsets...</p>
+          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1">Fetching latest offsets &amp; flags...</p>
         </div>
       </div>
 
@@ -86,14 +86,21 @@
           <button id="tabOffsets" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm">
             Offsets
           </button>
+          <button id="tabFlags" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+            FFlags
+          </button>
           <button id="tabDiff" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200">
             Version Diff
           </button>
         </div>
-        <span id="offsetCountBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">0 offsets</span>
+        <span id="offsetCountBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">0 offsets · 0 flags</span>
         <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
           <input id="includeEnumsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-emerald-500 focus:ring-emerald-500/40" />
           Include Enums
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
+          <input id="includeFlagsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-emerald-500 focus:ring-emerald-500/40" />
+          Include FFlags in Exports
         </label>
       </div>
 
@@ -120,15 +127,18 @@
     <details class="rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3">
       <summary class="cursor-pointer text-xs font-medium text-zinc-300 flex items-center justify-between">
         <span>Autoupdater Endpoints &amp; Snippets</span>
-        <span class="font-mono text-[11px] text-emerald-400">versions.json · Direct JSON</span>
+        <span class="font-mono text-[11px] text-emerald-400">versions.json · Offsets + FFlags</span>
       </summary>
       <div class="mt-3 space-y-3 text-xs">
-        <div class="grid sm:grid-cols-2 gap-2 font-mono">
+        <div class="grid sm:grid-cols-3 gap-2 font-mono">
           <button id="copyManifestUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
             Copy versions.json URL
           </button>
           <button id="copyActiveUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
-            Copy Active JSON URL
+            Copy Active Offsets.json URL
+          </button>
+          <button id="copyActiveFlagsUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
+            Copy Active FFlags.json URL
           </button>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -140,8 +150,8 @@
       </div>
     </details>
 
-    <!-- Offsets View -->
-    <section id="offsetsView" class="space-y-4">
+    <!-- Offsets & FFlags Shared View -->
+    <section id="itemsView" class="space-y-4">
       <!-- Search & Category Pills -->
       <div class="flex flex-col lg:flex-row gap-3">
         <div class="relative flex-1">
@@ -151,7 +161,7 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Search by name, category, type, or hex (e.g. 0x1A4)..."
+            placeholder="Search by name, category, type, or value/hex (e.g. 0x1A4, true)..."
             class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
           />
         </div>
@@ -167,15 +177,15 @@
                 <th class="py-3 px-4 font-medium">Category</th>
                 <th class="py-3 px-4 font-medium">Name</th>
                 <th class="py-3 px-4 font-medium">Type</th>
-                <th class="py-3 px-4 font-medium">Offset</th>
+                <th id="valueColHeader" class="py-3 px-4 font-medium">Offset</th>
                 <th class="py-3 px-4 font-medium text-right">Quick Copy</th>
               </tr>
             </thead>
-            <tbody id="offsetsTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+            <tbody id="itemsTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
           </table>
         </div>
         <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
-          Loading offsets from version folders...
+          Loading version folders...
         </div>
       </div>
     </section>
@@ -192,6 +202,7 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-zinc-800 bg-zinc-900/60 text-[11px] uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4 font-medium">Kind</th>
                 <th class="py-3 px-4 font-medium">Status</th>
                 <th class="py-3 px-4 font-medium">Category</th>
                 <th class="py-3 px-4 font-medium">Name</th>
@@ -220,14 +231,15 @@
   </div>
 
   <script>
-    // Manifest inside Offsets/ listing each folder's JSON path
     const MANIFEST_URL = './versions.json';
-    const AUTO_REFRESH_MS = 60_000; // Set to 0 to disable background polling
+    const AUTO_REFRESH_MS = 60_000;
 
     let versionsData = [];
     let selectedVersionIndex = 0;
+    let activeTab = 'offsets'; // 'offsets' | 'flags' | 'diff'
     let selectedCategory = 'All';
     let includeEnums = true;
+    let includeFlagsInExports = true;
     let activeSnippetLang = 'cs';
     let toastTimer = null;
     let refreshTimer = null;
@@ -238,18 +250,21 @@
     const lastUpdatedText = document.getElementById('lastUpdatedText');
     const offsetCountBadge = document.getElementById('offsetCountBadge');
     const includeEnumsToggle = document.getElementById('includeEnumsToggle');
+    const includeFlagsToggle = document.getElementById('includeFlagsToggle');
     const errorBanner = document.getElementById('errorBanner');
     const errorText = document.getElementById('errorText');
     const retryBtn = document.getElementById('retryBtn');
     const categoryPills = document.getElementById('categoryPills');
     const searchInput = document.getElementById('searchInput');
-    const offsetsTableBody = document.getElementById('offsetsTableBody');
+    const valueColHeader = document.getElementById('valueColHeader');
+    const itemsTableBody = document.getElementById('itemsTableBody');
     const emptyState = document.getElementById('emptyState');
     const updaterSnippetBox = document.getElementById('updaterSnippetBox');
 
     const tabOffsets = document.getElementById('tabOffsets');
+    const tabFlags = document.getElementById('tabFlags');
     const tabDiff = document.getElementById('tabDiff');
-    const offsetsView = document.getElementById('offsetsView');
+    const itemsView = document.getElementById('itemsView');
     const diffView = document.getElementById('diffView');
     const diffHeaderText = document.getElementById('diffHeaderText');
     const diffSummaryBadges = document.getElementById('diffSummaryBadges');
@@ -296,7 +311,7 @@
       return String(val ?? '');
     }
 
-    function inferType(category, name) {
+    function inferOffsetType(category, name) {
       if (category === 'Functions') return 'address';
       if (category === 'Enums') return 'enum';
       if (
@@ -308,52 +323,100 @@
       return 'offset';
     }
 
-    function sortNewestFirst(items) {
-      const hasExplicitOrder = items.some((item) => item.hasExplicitOrder);
-      if (hasExplicitOrder) {
-        return [...items].sort((a, b) => b.order - a.order);
-      }
-      return items;
+    function inferFlagCategory(name) {
+      if (/^DFFlag/i.test(name)) return 'DFFlag';
+      if (/^FFlag/i.test(name)) return 'FFlag';
+      if (/^SFFlag/i.test(name)) return 'SFFlag';
+      if (/^FInt/i.test(name)) return 'FInt';
+      if (/^DFInt/i.test(name)) return 'DFInt';
+      if (/^FString/i.test(name)) return 'FString';
+      if (/^FlagRolloutTest/i.test(name)) return 'Rollout';
+      return 'General';
     }
 
-    function normalizeVersionEntry(raw, filePath) {
-      const cleaned = String(filePath).replace(/^\/+/, '');
-      const parts = cleaned.split('/').filter(Boolean);
-      const fallbackVersion =
-        parts.length > 1 ? parts[parts.length - 2] : cleaned.replace(/\.json$/i, '');
+    function inferFlagType(value) {
+      if (typeof value === 'boolean') return 'bool';
+      if (typeof value === 'number') return Number.isInteger(value) ? 'int' : 'double';
+      if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (/^(true|false)$/i.test(trimmed)) return 'bool';
+        if (/^-?0x[0-9a-f]+$/i.test(trimmed)) return 'offset_hex';
+        if (/^-?\d+$/.test(trimmed)) return 'int';
+      }
+      return typeof value;
+    }
 
+    function formatFlagValue(value) {
+      if (value === null || value === undefined) return '';
+      if (typeof value === 'object') return JSON.stringify(value);
+      return String(value).trim();
+    }
+
+    function toCppFlagLiteral(value, type) {
+      if (type === 'offset_hex') return `uintptr_t{${value}}`;
+      if (type === 'bool') return String(value).toLowerCase() === 'true' ? 'true' : 'false';
+      if (type === 'int' || type === 'double') return String(value);
+      return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    }
+
+    async function fetchJsonOptional(relPath, cacheBust) {
+      try {
+        const res = await fetch(`./${toSafeRelativePath(relPath)}?${cacheBust}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    function normalizeOffsetsPayload(raw, fallbackVersion, fallbackUpdated) {
       const meta = raw && typeof raw.metadata === 'object' ? raw.metadata : {};
       const version = meta.roblox_version || raw?.version || fallbackVersion;
       const updated = meta.dumper
         ? `${meta.dumper}${meta.total_offsets ? ` (${meta.total_offsets} dumped)` : ''}`
-        : raw?.updated || cleaned;
+        : raw?.updated || fallbackUpdated;
 
+      const list = [];
       if (Array.isArray(raw)) {
-        return { version, updated, sourcePath: cleaned, offsets: raw };
-      }
-
-      if (Array.isArray(raw?.offsets)) {
-        const normalized = raw.offsets.map((o) => ({
-          category: String(o.category ?? 'General'),
-          name: String(o.name ?? 'Unknown'),
-          type: String(o.type ?? inferType(o.category ?? 'General', o.name ?? '')),
-          value: formatHex(o.value),
-        }));
-        return { version, updated, sourcePath: cleaned, offsets: normalized };
-      }
-
-      const flat = [];
-      if (raw?.offsets && typeof raw.offsets === 'object') {
+        for (const o of raw) {
+          list.push({
+            category: String(o.category ?? 'General'),
+            name: String(o.name ?? 'Unknown'),
+            type: String(o.type ?? inferOffsetType(o.category ?? 'General', o.name ?? '')),
+            value: formatHex(o.value),
+          });
+        }
+      } else if (Array.isArray(raw?.offsets)) {
+        for (const o of raw.offsets) {
+          list.push({
+            category: String(o.category ?? 'General'),
+            name: String(o.name ?? 'Unknown'),
+            type: String(o.type ?? inferOffsetType(o.category ?? 'General', o.name ?? '')),
+            value: formatHex(o.value),
+          });
+        }
+      } else if (raw?.offsets && typeof raw.offsets === 'object') {
         for (const [category, entries] of Object.entries(raw.offsets)) {
           if (!entries || typeof entries !== 'object') continue;
           for (const [name, val] of Object.entries(entries)) {
-            flat.push({
+            list.push({
               category,
               name,
-              type: inferType(category, name),
+              type: inferOffsetType(category, name),
               value: formatHex(val),
             });
           }
+        }
+      } else if (raw && typeof raw === 'object') {
+        for (const [name, val] of Object.entries(raw)) {
+          if (name === 'metadata' || name === 'version' || name === 'updated' || name === 'enums') continue;
+          if (val && typeof val === 'object') continue;
+          list.push({
+            category: 'General',
+            name,
+            type: inferOffsetType('General', name),
+            value: formatHex(val),
+          });
         }
       }
 
@@ -361,7 +424,7 @@
         for (const [enumName, entries] of Object.entries(raw.enums)) {
           if (!entries || typeof entries !== 'object') continue;
           for (const [name, val] of Object.entries(entries)) {
-            flat.push({
+            list.push({
               category: 'Enums',
               name: `${enumName}.${name}`,
               type: 'enum',
@@ -371,10 +434,89 @@
         }
       }
 
-      return { version, updated, sourcePath: cleaned, offsets: flat };
+      return { version, updated, offsets: list };
     }
 
-    async function loadOffsets({ silent = false } = {}) {
+    function normalizeFlagsPayload(raw) {
+      if (!raw) return [];
+      const list = [];
+
+      if (Array.isArray(raw)) {
+        for (const f of raw) {
+          const name = String(f.name ?? f.key ?? 'Unknown');
+          const val = formatFlagValue(f.value);
+          list.push({
+            category: String(f.category ?? inferFlagCategory(name)),
+            name,
+            type: String(f.type ?? inferFlagType(f.value)),
+            value: val,
+          });
+        }
+        return list;
+      }
+
+      const source =
+        raw.fflags && typeof raw.fflags === 'object' ? raw.fflags :
+        raw.flags && typeof raw.flags === 'object' ? raw.flags :
+        raw;
+
+      for (const [categoryOrName, val] of Object.entries(source)) {
+        if (categoryOrName === 'metadata' || categoryOrName === 'version' || categoryOrName === 'updated') continue;
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          for (const [name, innerVal] of Object.entries(val)) {
+            const formatted = formatFlagValue(innerVal);
+            list.push({
+              category: categoryOrName,
+              name,
+              type: inferFlagType(innerVal),
+              value: formatted,
+            });
+          }
+        } else {
+          const formatted = formatFlagValue(val);
+          list.push({
+            category: inferFlagCategory(categoryOrName),
+            name: categoryOrName,
+            type: inferFlagType(val),
+            value: formatted,
+          });
+        }
+      }
+
+      return list;
+    }
+
+    function resolveEntryPaths(entry) {
+      if (typeof entry === 'string') {
+        const cleaned = entry.replace(/^\/+/, '');
+        if (/\.json$/i.test(cleaned)) {
+          const parts = cleaned.split('/').filter(Boolean);
+          const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
+          return {
+            folder,
+            offsetsPath: cleaned,
+            flagsPath: folder ? `${folder}/FFlags.json` : 'FFlags.json',
+          };
+        }
+        return {
+          folder: cleaned,
+          offsetsPath: `${cleaned}/Offsets.json`,
+          flagsPath: `${cleaned}/FFlags.json`,
+        };
+      }
+
+      const folder = String(entry.folder ?? entry.dir ?? '').replace(/^\/+|\/+$/g, '');
+      const offsetsFile = String(entry.offsets ?? entry.file ?? 'Offsets.json').replace(/^\/+/, '');
+      const flagsFile = String(entry.flags ?? entry.fflags ?? 'FFlags.json').replace(/^\/+/, '');
+
+      return {
+        folder,
+        offsetsPath: folder && !offsetsFile.includes('/') ? `${folder}/${offsetsFile}` : offsetsFile,
+        flagsPath: folder && !flagsFile.includes('/') ? `${folder}/${flagsFile}` : flagsFile,
+      };
+    }
+
+    async function loadData({ silent = false } = {}) {
       if (!silent) {
         errorBanner.classList.add('hidden');
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
@@ -388,7 +530,7 @@
 
         const entries = await manifestRes.json();
         if (!Array.isArray(entries) || !entries.length) {
-          throw new Error('versions.json must be a non-empty array of version folder JSON paths.');
+          throw new Error('versions.json must be a non-empty array of version folder entries.');
         }
 
         const signature = JSON.stringify(entries);
@@ -397,24 +539,41 @@
         }
 
         const loaded = await Promise.all(
-          entries.map(async (entry, idx) => {
+          entries.map(async (entry) => {
             const isObj = typeof entry === 'object' && entry !== null;
-            const filePath = isObj ? entry.file : entry;
-            const safePath = toSafeRelativePath(filePath);
-            const res = await fetch(`./${safePath}?${cacheBust}`, { cache: 'no-store' });
-            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
-            const json = await res.json();
-            const normalized = normalizeVersionEntry(json, filePath);
+            const paths = resolveEntryPaths(entry);
+            const fallbackVersion = paths.folder || paths.offsetsPath.replace(/\.json$/i, '');
+
+            const offsetsRes = await fetch(`./${toSafeRelativePath(paths.offsetsPath)}?${cacheBust}`, { cache: 'no-store' });
+            if (!offsetsRes.ok) throw new Error(`HTTP ${offsetsRes.status} loading ${paths.offsetsPath}`);
+            const offsetsJson = await offsetsRes.json();
+            const flagsJson = await fetchJsonOptional(paths.flagsPath, cacheBust);
+
+            const normalizedOffsets = normalizeOffsetsPayload(offsetsJson, fallbackVersion, paths.offsetsPath);
+            const normalizedFlags = normalizeFlagsPayload(flagsJson);
+
+            const flagsMeta = flagsJson && typeof flagsJson.metadata === 'object' ? flagsJson.metadata : {};
+            const version = isObj && entry.version
+              ? String(entry.version)
+              : (normalizedOffsets.version || flagsMeta.roblox_version || fallbackVersion);
+
+            const updatedParts = [normalizedOffsets.updated];
+            if (normalizedFlags.length) updatedParts.push(`${normalizedFlags.length} flags`);
+
             return {
-              normalized,
-              hasExplicitOrder: isObj && typeof entry.order === 'number',
-              order: isObj && typeof entry.order === 'number' ? entry.order : (entries.length - idx),
+              version,
+              updated: updatedParts.join(' · '),
+              folder: paths.folder,
+              offsetsPath: paths.offsetsPath,
+              flagsPath: paths.flagsPath,
+              offsets: normalizedOffsets.offsets,
+              flags: normalizedFlags,
             };
           })
         );
 
         const previousTopVersion = versionsData[0]?.version;
-        versionsData = sortNewestFirst(loaded).map((item) => item.normalized);
+        versionsData = loaded;
         lastManifestSignature = signature;
 
         versionSelect.innerHTML = '';
@@ -426,14 +585,13 @@
         });
         versionSelect.disabled = false;
 
-        // Always snap back to the newest version on load/refresh
         selectedVersionIndex = 0;
         versionSelect.value = '0';
         selectedCategory = 'All';
 
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
-        emptyState.textContent = 'No offsets match your current search or filter.';
+        emptyState.textContent = 'No entries match your current search or filter.';
         renderAll();
 
         if (silent && previousTopVersion && previousTopVersion !== versionsData[0].version) {
@@ -443,10 +601,10 @@
         if (silent) return;
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
-        lastUpdatedText.textContent = 'Failed to load offsets';
-        errorText.textContent = `Could not load offsets: ${err.message}`;
+        lastUpdatedText.textContent = 'Failed to load data';
+        errorText.textContent = `Could not load version data: ${err.message}`;
         errorBanner.classList.remove('hidden');
-        emptyState.textContent = 'Unable to load version folders. Check Offsets/versions.json and folder paths.';
+        emptyState.textContent = 'Unable to load version folders. Check versions.json, Offsets.json, and FFlags.json.';
         emptyState.classList.remove('hidden');
       }
     }
@@ -457,15 +615,19 @@
 
       refreshTimer = setInterval(() => {
         if (document.visibilityState === 'visible') {
-          loadOffsets({ silent: true });
+          loadData({ silent: true });
         }
       }, AUTO_REFRESH_MS);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          loadOffsets({ silent: true });
+          loadData({ silent: true });
         }
       });
+    }
+
+    function getCurrentVersion() {
+      return versionsData[selectedVersionIndex] || null;
     }
 
     function getActiveOffsets(versionObj = getCurrentVersion()) {
@@ -475,6 +637,10 @@
         : versionObj.offsets.filter((o) => o.category !== 'Enums');
     }
 
+    function getActiveFlags(versionObj = getCurrentVersion()) {
+      return versionObj ? versionObj.flags : [];
+    }
+
     function getUpdaterSnippet(lang = activeSnippetLang) {
       const manifestUrl = getResolvedUrl('./versions.json');
       const baseUrl = getResolvedUrl('./');
@@ -482,26 +648,28 @@
       if (lang === 'py') {
         return `import urllib.request, json
 versions = json.loads(urllib.request.urlopen("${manifestUrl}").read())
-first = versions[0] if isinstance(versions[0], str) else versions[0]["file"]
-data = json.loads(urllib.request.urlopen("${baseUrl}" + first.lstrip("/").replace(" ", "%20")).read())
-print(data.get("metadata", {}).get("roblox_version"))`;
+entry = versions[0]
+folder = entry["folder"] if isinstance(entry, dict) else entry
+offsets = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/Offsets.json").read())
+flags = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/FFlags.json").read())`;
       }
       if (lang === 'ps') {
         return `$versions = Invoke-RestMethod "${manifestUrl}"
-$first = if ($versions[0] -is [string]) { $versions[0] } else { $versions[0].file }
-$url = "${baseUrl}" + ($first.TrimStart("/") -replace " ", "%20")
-$data = Invoke-RestMethod $url
-Write-Host "Version: $($data.metadata.roblox_version)"`;
+$folder = if ($versions[0] -is [string]) { $versions[0] } else { $versions[0].folder }
+$base = "${baseUrl}" + ($folder -replace " ", "%20")
+$offsets = Invoke-RestMethod "$base/Offsets.json"
+$flags   = Invoke-RestMethod "$base/FFlags.json"`;
       }
       return `using System.Text.Json;
 using var http = new HttpClient();
 var versions = JsonDocument.Parse(await http.GetStringAsync("${manifestUrl}")).RootElement;
-var first = versions[0].ValueKind == JsonValueKind.String ? versions[0].GetString() : versions[0].GetProperty("file").GetString();
-var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.TrimStart('/')));`;
+var folder = versions[0].ValueKind == JsonValueKind.String ? versions[0].GetString()! : versions[0].GetProperty("folder").GetString()!;
+var offsetsJson = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(folder) + "/Offsets.json");
+var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(folder) + "/FFlags.json");`;
     }
 
     function initListeners() {
-      retryBtn.addEventListener('click', () => loadOffsets());
+      retryBtn.addEventListener('click', () => loadData());
 
       versionSelect.addEventListener('change', (e) => {
         selectedVersionIndex = Number(e.target.value);
@@ -517,8 +685,13 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         renderAll();
       });
 
+      includeFlagsToggle.addEventListener('change', (e) => {
+        includeFlagsInExports = e.target.checked;
+      });
+
       searchInput.addEventListener('input', () => renderTable());
       tabOffsets.addEventListener('click', () => switchTab('offsets'));
+      tabFlags.addEventListener('click', () => switchTab('flags'));
       tabDiff.addEventListener('click', () => switchTab('diff'));
 
       document.getElementById('copyHppBtn').addEventListener('click', () => copyExport('hpp'));
@@ -533,9 +706,14 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
 
       document.getElementById('copyActiveUrlBtn').addEventListener('click', () => {
         const current = getCurrentVersion();
-        if (!current?.sourcePath) return;
-        const url = getResolvedUrl(`./${toSafeRelativePath(current.sourcePath)}`);
-        copyToClipboard(url, 'Copied active JSON URL');
+        if (!current?.offsetsPath) return;
+        copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(current.offsetsPath)}`), 'Copied active Offsets.json URL');
+      });
+
+      document.getElementById('copyActiveFlagsUrlBtn').addEventListener('click', () => {
+        const current = getCurrentVersion();
+        if (!current?.flagsPath) return;
+        copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(current.flagsPath)}`), 'Copied active FFlags.json URL');
       });
 
       const selectSnippet = (lang, label) => {
@@ -551,36 +729,53 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
     }
 
     function switchTab(tab) {
-      const isOffsets = tab === 'offsets';
-      offsetsView.classList.toggle('hidden', !isOffsets);
-      diffView.classList.toggle('hidden', isOffsets);
+      activeTab = tab;
+      const isDiff = tab === 'diff';
+      itemsView.classList.toggle('hidden', isDiff);
+      diffView.classList.toggle('hidden', !isDiff);
 
-      tabOffsets.className = isOffsets
-        ? 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm'
-        : 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
-      tabDiff.className = !isOffsets
-        ? 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm'
-        : 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+      const activeClass = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm';
+      const idleClass = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+
+      tabOffsets.className = tab === 'offsets' ? activeClass : idleClass;
+      tabFlags.className = tab === 'flags' ? activeClass : idleClass;
+      tabDiff.className = tab === 'diff' ? activeClass : idleClass;
+
+      valueColHeader.textContent = tab === 'flags' ? 'Flag Value' : 'Offset';
+      selectedCategory = 'All';
+
+      if (!isDiff) {
+        const entries = getTabEntries();
+        renderCategories(entries);
+        renderTable(entries);
+      } else {
+        renderDiff();
+      }
     }
 
-    function getCurrentVersion() {
-      return versionsData[selectedVersionIndex] || null;
+    function getTabEntries(versionObj = getCurrentVersion()) {
+      if (!versionObj) return [];
+      return activeTab === 'flags' ? getActiveFlags(versionObj) : getActiveOffsets(versionObj);
     }
 
     function renderAll() {
       const current = getCurrentVersion();
       if (!current) return;
-      const active = getActiveOffsets(current);
+      const offsets = getActiveOffsets(current);
+      const flags = getActiveFlags(current);
+
       lastUpdatedText.textContent = `Updated ${current.updated}`;
-      offsetCountBadge.textContent = `${active.length} offsets`;
+      offsetCountBadge.textContent = `${offsets.length} offsets · ${flags.length} flags`;
       updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
-      renderCategories(active);
-      renderTable(active);
+
+      const entries = getTabEntries(current);
+      renderCategories(entries);
+      renderTable(entries);
       renderDiff();
     }
 
-    function renderCategories(activeOffsets = getActiveOffsets()) {
-      const categories = ['All', ...new Set(activeOffsets.map((o) => o.category))];
+    function renderCategories(entries = getTabEntries()) {
+      const categories = ['All', ...new Set(entries.map((o) => o.category))];
       categoryPills.innerHTML = '';
 
       categories.forEach((cat) => {
@@ -592,17 +787,18 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
           : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors';
         btn.addEventListener('click', () => {
           selectedCategory = cat;
-          renderCategories(activeOffsets);
-          renderTable(activeOffsets);
+          renderCategories(entries);
+          renderTable(entries);
         });
         categoryPills.appendChild(btn);
       });
     }
 
-    function renderTable(activeOffsets = getActiveOffsets()) {
+    function renderTable(entries = getTabEntries()) {
       const query = searchInput.value.trim().toLowerCase();
+      const isFlagsTab = activeTab === 'flags';
 
-      const filtered = activeOffsets.filter((o) => {
+      const filtered = entries.filter((o) => {
         const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
         const matchesQuery =
           !query ||
@@ -613,15 +809,17 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         return matchesCat && matchesQuery;
       });
 
-      offsetsTableBody.innerHTML = '';
+      itemsTableBody.innerHTML = '';
       emptyState.classList.toggle('hidden', filtered.length > 0);
 
       filtered.forEach((o) => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-zinc-900/50 transition-colors';
 
-        const cppIdent = toCppIdentifier(o.name);
-        const cppLine = `constexpr uintptr_t ${cppIdent} = ${o.value};`;
+        const ident = toCppIdentifier(o.name);
+        const cppLine = isFlagsTab
+          ? `inline constexpr auto ${ident} = ${toCppFlagLiteral(o.value, o.type)};`
+          : `constexpr uintptr_t ${ident} = ${o.value};`;
         const jsonLine = JSON.stringify({ [o.name]: o.value });
 
         tr.innerHTML = `
@@ -630,22 +828,44 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
           </td>
           <td class="py-3 px-4 font-mono text-zinc-100 font-medium">${escapeHtml(o.name)}</td>
           <td class="py-3 px-4 font-mono text-xs text-zinc-400">${escapeHtml(o.type)}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(o.value)}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold break-all">${escapeHtml(o.value)}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <div class="inline-flex items-center gap-1.5">
-              <button class="btn-hex px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">Hex</button>
+              <button class="btn-val px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">${isFlagsTab ? 'Val' : 'Hex'}</button>
               <button class="btn-cpp px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">C++</button>
               <button class="btn-json px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">JSON</button>
             </div>
           </td>
         `;
 
-        tr.querySelector('.btn-hex').addEventListener('click', () => copyToClipboard(o.value, `Copied ${o.value}`));
+        tr.querySelector('.btn-val').addEventListener('click', () => copyToClipboard(o.value, `Copied ${o.value}`));
         tr.querySelector('.btn-cpp').addEventListener('click', () => copyToClipboard(cppLine, 'Copied C++ line'));
         tr.querySelector('.btn-json').addEventListener('click', () => copyToClipboard(jsonLine, 'Copied JSON'));
 
-        offsetsTableBody.appendChild(tr);
+        itemsTableBody.appendChild(tr);
       });
+    }
+
+    function collectDiffs(kind, currList, prevList) {
+      const currMap = new Map(currList.map((o) => [`${o.category}::${o.name}`, o]));
+      const prevMap = new Map(prevList.map((o) => [`${o.category}::${o.name}`, o]));
+      const diffs = [];
+
+      currMap.forEach((o, key) => {
+        if (!prevMap.has(key)) {
+          diffs.push({ kind, status: 'Added', category: o.category, name: o.name, prev: '—', curr: o.value });
+        } else if (prevMap.get(key).value !== o.value) {
+          diffs.push({ kind, status: 'Updated', category: o.category, name: o.name, prev: prevMap.get(key).value, curr: o.value });
+        }
+      });
+
+      prevMap.forEach((o, key) => {
+        if (!currMap.has(key)) {
+          diffs.push({ kind, status: 'Removed', category: o.category, name: o.name, prev: o.value, curr: '—' });
+        }
+      });
+
+      return diffs;
     }
 
     function renderDiff() {
@@ -661,28 +881,13 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         return;
       }
 
-      const currOffsets = getActiveOffsets(current);
-      const prevOffsets = getActiveOffsets(prev);
-
       diffHeaderText.textContent = `Comparing ${current.version} vs ${prev.version}`;
 
-      const currMap = new Map(currOffsets.map((o) => [`${o.category}::${o.name}`, o]));
-      const prevMap = new Map(prevOffsets.map((o) => [`${o.category}::${o.name}`, o]));
-      const diffs = [];
-
-      currMap.forEach((o, key) => {
-        if (!prevMap.has(key)) {
-          diffs.push({ status: 'Added', category: o.category, name: o.name, prev: '—', curr: o.value });
-        } else if (prevMap.get(key).value !== o.value) {
-          diffs.push({ status: 'Updated', category: o.category, name: o.name, prev: prevMap.get(key).value, curr: o.value });
-        }
-      });
-
-      prevMap.forEach((o, key) => {
-        if (!currMap.has(key)) {
-          diffs.push({ status: 'Removed', category: o.category, name: o.name, prev: o.value, curr: '—' });
-        }
-      });
+      const offsetDiffs = collectDiffs('Offset', getActiveOffsets(current), getActiveOffsets(prev));
+      const flagDiffs = includeFlagsInExports
+        ? collectDiffs('FFlag', getActiveFlags(current), getActiveFlags(prev))
+        : [];
+      const diffs = [...offsetDiffs, ...flagDiffs];
 
       const added = diffs.filter((d) => d.status === 'Added').length;
       const updated = diffs.filter((d) => d.status === 'Updated').length;
@@ -707,6 +912,7 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-zinc-900/50 transition-colors';
         tr.innerHTML = `
+          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${escapeHtml(d.kind)}</td>
           <td class="py-3 px-4">
             <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${escapeHtml(d.status)}</span>
           </td>
@@ -722,15 +928,16 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
     function buildHpp() {
       const current = getCurrentVersion();
       if (!current) return '';
-      const grouped = {};
+
+      const groupedOffsets = {};
       getActiveOffsets(current).forEach((o) => {
         const cat = toCppIdentifier(o.category, 'General');
-        if (!grouped[cat]) grouped[cat] = [];
-        grouped[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
+        if (!groupedOffsets[cat]) groupedOffsets[cat] = [];
+        groupedOffsets[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
       });
 
-      let out = `#pragma once\n#include <cstdint>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
-      Object.entries(grouped).forEach(([cat, items]) => {
+      let out = `#pragma once\n#include <cstdint>\n#include <string_view>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
+      Object.entries(groupedOffsets).forEach(([cat, items]) => {
         out += `    namespace ${cat} {\n`;
         items.forEach((o) => {
           out += `        constexpr uintptr_t ${o.ident} = ${o.value};\n`;
@@ -738,6 +945,25 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         out += `    }\n`;
       });
       out += `}\n`;
+
+      if (includeFlagsInExports && current.flags.length) {
+        const groupedFlags = {};
+        current.flags.forEach((f) => {
+          const cat = toCppIdentifier(f.category, 'General');
+          if (!groupedFlags[cat]) groupedFlags[cat] = [];
+          groupedFlags[cat].push({ ident: toCppIdentifier(f.name), literal: toCppFlagLiteral(f.value, f.type) });
+        });
+
+        out += `\nnamespace FFlags {\n`;
+        Object.entries(groupedFlags).forEach(([cat, items]) => {
+          out += `    namespace ${cat} {\n`;
+          items.forEach((f) => {
+            out += `        inline constexpr auto ${f.ident} = ${f.literal};\n`;
+          });
+          out += `    }\n`;
+        });
+        out += `}\n`;
+      }
       return out;
     }
 
@@ -749,6 +975,13 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         if (!obj.offsets[o.category]) obj.offsets[o.category] = {};
         obj.offsets[o.category][o.name] = o.value;
       });
+      if (includeFlagsInExports) {
+        obj.fflags = {};
+        current.flags.forEach((f) => {
+          if (!obj.fflags[f.category]) obj.fflags[f.category] = {};
+          obj.fflags[f.category][f.name] = f.value;
+        });
+      }
       return JSON.stringify(obj, null, 2);
     }
 
@@ -770,7 +1003,20 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
         });
         out += `    },\n`;
       });
-      out += `}\n\nreturn Offsets\n`;
+      out += `}\n`;
+
+      if (includeFlagsInExports && current.flags.length) {
+        out += `\nlocal FFlags = {\n`;
+        current.flags.forEach((f) => {
+          const val = f.type === 'int' || f.type === 'double' || f.type === 'bool' || f.type === 'offset_hex'
+            ? f.value
+            : `"${String(f.value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+          out += `    ["${String(f.name).replace(/"/g, '\\"')}"] = ${val},\n`;
+        });
+        out += `}\n`;
+      }
+
+      out += `\nreturn { Offsets = Offsets, FFlags = FFlags }\n`;
       return out;
     }
 
@@ -822,7 +1068,7 @@ var data = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(first!.T
     }
 
     initListeners();
-    loadOffsets();
+    loadData();
     startAutoRefresh();
   </script>
 </body>
