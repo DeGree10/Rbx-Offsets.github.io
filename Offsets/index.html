@@ -214,7 +214,7 @@
         <div class="inline-flex p-0.5 rounded-lg bg-black/40 border border-white/[0.07] w-fit">
           <button id="copyCsSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors bg-zinc-800 text-white">C#</button>
           <button id="copyPySnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">Python</button>
-          <button id="copyPsSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">PowerShell</button>
+          <button id="copyCppSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">C++</button>
         </div>
       </div>
 
@@ -243,7 +243,6 @@
 
     <!-- Offsets & FFlags Shared View -->
     <section id="itemsView" class="space-y-4">
-      <!-- Table Card -->
       <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
         <div class="overflow-x-auto custom-scroll max-h-[72vh]">
           <table class="w-full text-left border-collapse">
@@ -287,7 +286,6 @@
         <div id="diffSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
       </div>
 
-      <!-- Diff Status Filter Pills -->
       <div class="flex items-center justify-end">
         <div id="diffStatusPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
           <button data-status="All" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">All</button>
@@ -804,12 +802,12 @@ folder = entry["folder"] if isinstance(entry, dict) else entry
 offsets = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/Offsets.json").read())
 flags = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/FFlags.json").read())`;
       }
-      if (lang === 'ps') {
-        return `$versions = Invoke-RestMethod "${manifestUrl}"
-$folder = if ($versions[0] -is [string]) { $versions[0] } else { $versions[0].folder }
-$base = "${baseUrl}" + ($folder -replace " ", "%20")
-$offsets = Invoke-RestMethod "$base/Offsets.json"
-$flags   = Invoke-RestMethod "$base/FFlags.json"`;
+      if (lang === 'cpp') {
+        return `// Requires libcurl + nlohmann/json (or WinHTTP)
+// 1. GET ${manifestUrl} -> parse versions[0] folder/entry
+// 2. GET ${baseUrl}<folder>/Offsets.json
+// 3. GET ${baseUrl}<folder>/FFlags.json
+// Or include the exported offsets-<version>.hpp header directly.`;
       }
       return `using System.Text.Json;
 using var http = new HttpClient();
@@ -941,7 +939,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
       document.getElementById('copyCsSnippetBtn').addEventListener('click', () => selectSnippet('cs', 'copyCsSnippetBtn'));
       document.getElementById('copyPySnippetBtn').addEventListener('click', () => selectSnippet('py', 'copyPySnippetBtn'));
-      document.getElementById('copyPsSnippetBtn').addEventListener('click', () => selectSnippet('ps', 'copyPsSnippetBtn'));
+      document.getElementById('copyCppSnippetBtn').addEventListener('click', () => selectSnippet('cpp', 'copyCppSnippetBtn'));
       document.getElementById('copySnippetCodeBtn').addEventListener('click', (e) => {
         copyToClipboard(updaterSnippetBox.textContent, `Copied ${activeSnippetLang.toUpperCase()} snippet`);
         flashCopyBtn(e.currentTarget, 'Copied');
