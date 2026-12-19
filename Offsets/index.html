@@ -14,17 +14,30 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
           },
         },
       },
     };
   </script>
   <style>
+    :root {
+      color-scheme: dark;
+    }
     body {
-      background-color: #09090b;
+      background-color: #060608;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -15%, rgba(16, 185, 129, 0.12), transparent 65%),
+        radial-gradient(ellipse 50% 30% at 90% 10%, rgba(56, 189, 248, 0.06), transparent 60%);
+      background-attachment: fixed;
       color: #e4e4e7;
+    }
+    .glass-panel {
+      background: rgba(15, 15, 18, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
     }
     .scrollbar-hide::-webkit-scrollbar {
       display: none;
@@ -33,37 +46,59 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+  <header class="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060608]/80 backdrop-blur-xl">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-emerald-600/5 border border-emerald-500/30 shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)] flex items-center justify-center text-emerald-400 font-mono font-bold text-sm shrink-0">
           0x
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-semibold text-zinc-100 tracking-tight leading-none">OffsetsHub</h1>
-            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-semibold text-zinc-100 tracking-tight leading-none text-[15px]">OffsetsHub</h1>
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Loading...
             </span>
           </div>
-          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1">Fetching latest offsets &amp; flags...</p>
+          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1 truncate">Fetching latest offsets &amp; flags...</p>
         </div>
       </div>
 
       <!-- Version Switcher -->
-      <div class="flex items-center gap-2">
-        <label for="versionSelect" class="hidden sm:inline text-xs text-zinc-400 font-medium">Version:</label>
-        <select
-          id="versionSelect"
-          disabled
-          class="bg-zinc-900 border border-zinc-700/80 text-zinc-100 text-xs sm:text-sm font-mono rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 cursor-pointer disabled:opacity-50"
-        ></select>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span id="offsetCountBadge" class="hidden md:inline-flex items-center font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.07] text-zinc-400">
+          0 offsets · 0 flags
+        </span>
+        <div class="relative">
+          <label for="versionSelect" class="sr-only">Version</label>
+          <select
+            id="versionSelect"
+            disabled
+            class="appearance-none bg-zinc-900/90 hover:bg-zinc-900 border border-white/10 text-zinc-100 text-xs sm:text-[13px] font-mono rounded-xl pl-3.5 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/60 cursor-pointer disabled:opacity-50 transition-colors"
+          ></select>
+          <svg class="w-4 h-4 text-zinc-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
       </div>
     </div>
   </header>
@@ -72,87 +107,145 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
 
     <!-- Status / Error Banner -->
-    <div id="errorBanner" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
-      <span id="errorText"></span>
-      <button id="retryBtn" class="shrink-0 px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-medium transition-colors">
+    <div id="errorBanner" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-200">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+        <span id="errorText" class="truncate"></span>
+      </div>
+      <button id="retryBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/20 text-rose-100 font-medium transition-colors">
         Retry
       </button>
     </div>
 
-    <!-- Tabs & Export Toolbar -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <!-- Navigation Tabs & Export Toolbar -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Segmented Tabs -->
       <div class="flex flex-wrap items-center gap-3">
-        <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 w-fit">
-          <button id="tabOffsets" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm">
+        <div role="tablist" aria-label="View Switcher" class="inline-flex p-1 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+          <button id="tabOffsets" role="tab" aria-selected="true" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-zinc-800/90 text-white shadow-sm ring-1 ring-white/10">
             Offsets
           </button>
-          <button id="tabFlags" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+          <button id="tabFlags" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200">
             FFlags
           </button>
-          <button id="tabDiff" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+          <button id="tabDiff" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200">
             Version Diff
           </button>
         </div>
-        <span id="offsetCountBadge" class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">0 offsets · 0 flags</span>
-        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
-          <input id="includeEnumsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-emerald-500 focus:ring-emerald-500/40" />
-          Include Enums
-        </label>
-        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
-          <input id="includeFlagsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-700 text-emerald-500 focus:ring-emerald-500/40" />
-          Include FFlags in Exports
-        </label>
+
+        <span id="mobileCountBadge" class="md:hidden font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.07] text-zinc-400">
+          0 offsets · 0 flags
+        </span>
       </div>
 
+      <!-- Actions & Export Dropdown -->
       <div class="flex flex-wrap items-center gap-2">
-        <button id="copyHppBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
-          Copy C++ (.hpp)
+        <button id="toggleApiPanelBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-zinc-300 transition-colors">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Autoupdater API
         </button>
-        <button id="copyJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
-          Copy JSON
-        </button>
-        <button id="copyLuaBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
-          Copy Lua
-        </button>
-        <button id="downloadJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition-colors">
-          Download .json
-        </button>
-        <button id="downloadHppBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+
+        <div class="relative">
+          <button id="exportMenuBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-zinc-200 transition-colors">
+            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copy / Export
+            <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Export Popover -->
+          <div id="exportMenu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl glass-panel shadow-2xl shadow-black/70 p-2 z-50 space-y-1">
+            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Quick Copy</div>
+            <button id="copyHppBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
+              <span>Copy C++ Header</span>
+              <span class="font-mono text-[10px] text-zinc-500">.hpp</span>
+            </button>
+            <button id="copyJsonBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
+              <span>Copy JSON</span>
+              <span class="font-mono text-[10px] text-zinc-500">.json</span>
+            </button>
+            <button id="copyLuaBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
+              <span>Copy Lua Table</span>
+              <span class="font-mono text-[10px] text-zinc-500">.lua</span>
+            </button>
+
+            <div class="my-1 border-t border-white/[0.06]"></div>
+            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Downloads</div>
+            <button id="downloadJsonBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
+              <span>Download .json</span>
+              <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+            </button>
+
+            <div class="my-1 border-t border-white/[0.06]"></div>
+            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Options</div>
+            <label class="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.05] cursor-pointer select-none">
+              <span>Include Enums</span>
+              <input id="includeEnumsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-600 text-emerald-500 focus:ring-emerald-500/40" />
+            </label>
+            <label class="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.05] cursor-pointer select-none">
+              <span>Include FFlags</span>
+              <input id="includeFlagsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-600 text-emerald-500 focus:ring-emerald-500/40" />
+            </label>
+          </div>
+        </div>
+
+        <button id="downloadHppBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-[0_0_20px_-6px_rgba(16,185,129,0.7)] transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
           Download .hpp
         </button>
       </div>
     </div>
 
-    <!-- Autoupdater Endpoints & Snippets -->
-    <details class="rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3">
-      <summary class="cursor-pointer text-xs font-medium text-zinc-300 flex items-center justify-between">
-        <span>Autoupdater Endpoints &amp; Snippets</span>
-        <span class="font-mono text-[11px] text-emerald-400">versions.json · Offsets + FFlags</span>
-      </summary>
-      <div class="mt-3 space-y-3 text-xs">
-        <div class="grid sm:grid-cols-3 gap-2 font-mono">
-          <button id="copyManifestUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
-            Copy versions.json URL
-          </button>
-          <button id="copyActiveUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
-            Copy Active Offsets.json URL
-          </button>
-          <button id="copyActiveFlagsUrlBtn" class="text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 truncate">
-            Copy Active FFlags.json URL
-          </button>
+    <!-- Collapsible Autoupdater Endpoints & Snippets Panel -->
+    <section id="apiPanel" class="hidden glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-semibold text-zinc-100 uppercase tracking-wider">Autoupdater Endpoints &amp; Snippets</h2>
+          <p class="text-[11px] text-zinc-500 mt-0.5">Direct JSON endpoints always resolve relative to the current host.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="copyCsSnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy C#</button>
-          <button id="copyPySnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy Python</button>
-          <button id="copyPsSnippetBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">Copy PowerShell</button>
+        <div class="inline-flex p-0.5 rounded-lg bg-black/40 border border-white/[0.07] w-fit">
+          <button id="copyCsSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors bg-zinc-800 text-white">C#</button>
+          <button id="copyPySnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">Python</button>
+          <button id="copyPsSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">PowerShell</button>
         </div>
-        <pre id="updaterSnippetBox" class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 font-mono text-[11px] text-zinc-300 overflow-x-auto"></pre>
       </div>
-    </details>
+
+      <div class="grid sm:grid-cols-3 gap-2.5 font-mono text-[11px]">
+        <button id="copyManifestUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
+          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>versions.json</span>
+          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
+        </button>
+        <button id="copyActiveUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
+          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>Active Offsets.json</span>
+          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
+        </button>
+        <button id="copyActiveFlagsUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
+          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>Active FFlags.json</span>
+          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
+        </button>
+      </div>
+
+      <div class="relative rounded-xl bg-black/50 border border-white/[0.07] overflow-hidden">
+        <button id="copySnippetCodeBtn" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md text-[10px] font-medium bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 text-zinc-200 transition-colors">
+          Copy Code
+        </button>
+        <pre id="updaterSnippetBox" class="p-4 pr-24 font-mono text-[11px] leading-relaxed text-zinc-300 overflow-x-auto custom-scroll"></pre>
+      </div>
+    </section>
 
     <!-- Offsets & FFlags Shared View -->
     <section id="itemsView" class="space-y-4">
       <div class="flex flex-col lg:flex-row gap-3">
+        <!-- Search Input -->
         <div class="relative flex-1">
           <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
@@ -160,36 +253,56 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Search by name, category, type, or value/hex (e.g. 0x1A4, true)..."
-            class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+            placeholder="Search by name, category, type, or value (e.g. 0x1A4, true)..."
+            class="w-full glass-panel rounded-xl pl-10 pr-16 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all"
           />
+          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono text-zinc-500 bg-white/[0.04] border border-white/[0.08] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
         </div>
-        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1 lg:pb-0"></div>
+
+        <!-- Category Pills -->
+        <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1 lg:pb-0"></div>
       </div>
 
-      <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
-        <div class="overflow-x-auto">
+      <!-- Active Filter Bar -->
+      <div id="activeFilterBar" class="hidden flex items-center justify-between gap-2 px-1 text-xs text-zinc-400">
+        <span id="filterSummaryText" class="font-mono text-[11px]"></span>
+        <button id="resetFiltersBtn" class="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
+          Reset filters
+        </button>
+      </div>
+
+      <!-- Table Card -->
+      <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
+        <div class="overflow-x-auto custom-scroll max-h-[68vh]">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-zinc-800 bg-zinc-900/60 text-[11px] uppercase tracking-wider text-zinc-400">
-                <th class="py-3 px-4 font-medium">Category</th>
-                <th class="py-3 px-4 font-medium">Name</th>
-                <th class="py-3 px-4 font-medium">Type</th>
-                <th id="valueColHeader" class="py-3 px-4 font-medium">Offset</th>
-                <th class="py-3 px-4 font-medium text-right">Quick Copy</th>
+            <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
+              <tr class="text-[11px] uppercase tracking-wider text-zinc-400 select-none">
+                <th data-sort="category" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
+                  Category <span class="sort-indicator ml-1 text-zinc-600"></span>
+                </th>
+                <th data-sort="name" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
+                  Name <span class="sort-indicator ml-1 text-zinc-600"></span>
+                </th>
+                <th data-sort="type" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
+                  Type <span class="sort-indicator ml-1 text-zinc-600"></span>
+                </th>
+                <th id="valueColHeader" data-sort="value" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
+                  Offset <span class="sort-indicator ml-1 text-zinc-600"></span>
+                </th>
+                <th class="py-3 px-4 font-semibold text-right">Quick Copy</th>
               </tr>
             </thead>
-            <tbody id="itemsTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+            <tbody id="itemsTableBody" class="divide-y divide-white/[0.04] text-[13px]"></tbody>
           </table>
         </div>
-        <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
+        <div id="emptyState" class="py-16 text-center text-sm text-zinc-500">
           Loading version folders...
         </div>
-        <div id="tablePager" class="hidden flex items-center justify-between gap-3 px-4 py-2.5 border-t border-zinc-800/80 bg-zinc-900/40 text-xs text-zinc-400">
-          <span id="pagerInfo" class="font-mono"></span>
+        <div id="tablePager" class="hidden flex items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.06] bg-black/25 text-xs text-zinc-400">
+          <span id="pagerInfo" class="font-mono text-[11px]"></span>
           <div class="flex items-center gap-2">
-            <button id="prevPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Prev</button>
-            <button id="nextPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Next</button>
+            <button id="prevPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Prev</button>
+            <button id="nextPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Next</button>
           </div>
         </div>
       </div>
@@ -197,35 +310,56 @@
 
     <!-- Version Diff View -->
     <section id="diffView" class="hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-zinc-900/70 border border-zinc-800 text-sm">
-        <span id="diffHeaderText" class="text-zinc-300 font-medium"></span>
-        <div id="diffSummaryBadges" class="flex items-center gap-2 text-xs font-mono"></div>
+      <div class="glass-panel rounded-2xl px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <span id="diffHeaderText" class="text-zinc-200 font-medium text-sm"></span>
+        <div id="diffSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
       </div>
 
-      <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
-        <div class="overflow-x-auto">
+      <!-- Diff Search & Status Filter Pills -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="diffSearchInput"
+            type="text"
+            placeholder="Filter diff by name, category, or value..."
+            class="w-full glass-panel rounded-xl pl-10 pr-4 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all"
+          />
+        </div>
+        <div id="diffStatusPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+          <button data-status="All" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">All</button>
+          <button data-status="Added" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Added</button>
+          <button data-status="Updated" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Updated</button>
+          <button data-status="Removed" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Removed</button>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
+        <div class="overflow-x-auto custom-scroll max-h-[68vh]">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-zinc-800 bg-zinc-900/60 text-[11px] uppercase tracking-wider text-zinc-400">
-                <th class="py-3 px-4 font-medium">Kind</th>
-                <th class="py-3 px-4 font-medium">Status</th>
-                <th class="py-3 px-4 font-medium">Category</th>
-                <th class="py-3 px-4 font-medium">Name</th>
-                <th class="py-3 px-4 font-medium">Previous</th>
-                <th class="py-3 px-4 font-medium">Current</th>
+            <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
+              <tr class="text-[11px] uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4 font-semibold">Kind</th>
+                <th class="py-3 px-4 font-semibold">Status</th>
+                <th class="py-3 px-4 font-semibold">Category</th>
+                <th class="py-3 px-4 font-semibold">Name</th>
+                <th class="py-3 px-4 font-semibold">Previous</th>
+                <th class="py-3 px-4 font-semibold">Current</th>
               </tr>
             </thead>
-            <tbody id="diffTableBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+            <tbody id="diffTableBody" class="divide-y divide-white/[0.04] text-[13px]"></tbody>
           </table>
         </div>
-        <div id="diffEmptyState" class="hidden py-12 text-center text-sm text-zinc-500">
+        <div id="diffEmptyState" class="hidden py-16 text-center text-sm text-zinc-500">
           No differences found (or this is the oldest available version).
         </div>
-        <div id="diffPager" class="hidden flex items-center justify-between gap-3 px-4 py-2.5 border-t border-zinc-800/80 bg-zinc-900/40 text-xs text-zinc-400">
-          <span id="diffPagerInfo" class="font-mono"></span>
+        <div id="diffPager" class="hidden flex items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.06] bg-black/25 text-xs text-zinc-400">
+          <span id="diffPagerInfo" class="font-mono text-[11px]"></span>
           <div class="flex items-center gap-2">
-            <button id="diffPrevPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Prev</button>
-            <button id="diffNextPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Next</button>
+            <button id="diffPrevPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Prev</button>
+            <button id="diffNextPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Next</button>
           </div>
         </div>
       </div>
@@ -236,23 +370,31 @@
   <!-- Toast Notification -->
   <div
     id="toast"
-    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-zinc-900 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg shadow-black/50 flex items-center gap-2"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 glass-panel border-emerald-500/40 text-emerald-300 text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl shadow-black/70 flex items-center gap-2"
   >
-    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
     <span id="toastText">Copied to clipboard</span>
   </div>
 
   <script>
     const MANIFEST_URL = './versions.json';
     const AUTO_REFRESH_MS = 60_000;
+    const PAGE_SIZE = 200;
 
     let versionsData = [];
     let selectedVersionIndex = 0;
     let activeTab = 'offsets';
     let selectedCategory = 'All';
+    let selectedDiffStatus = 'All';
     let includeEnums = true;
     let includeFlagsInExports = true;
     let activeSnippetLang = 'cs';
+    let sortKey = 'category';
+    let sortDir = 'asc';
+    let currentPage = 0;
+    let diffPage = 0;
+    let searchDebounceTimer = null;
+    let diffSearchDebounceTimer = null;
     let toastTimer = null;
     let refreshTimer = null;
     let visibilityListenerAttached = false;
@@ -262,6 +404,7 @@
     const statusBadge = document.getElementById('statusBadge');
     const lastUpdatedText = document.getElementById('lastUpdatedText');
     const offsetCountBadge = document.getElementById('offsetCountBadge');
+    const mobileCountBadge = document.getElementById('mobileCountBadge');
     const includeEnumsToggle = document.getElementById('includeEnumsToggle');
     const includeFlagsToggle = document.getElementById('includeFlagsToggle');
     const errorBanner = document.getElementById('errorBanner');
@@ -269,10 +412,18 @@
     const retryBtn = document.getElementById('retryBtn');
     const categoryPills = document.getElementById('categoryPills');
     const searchInput = document.getElementById('searchInput');
+    const diffSearchInput = document.getElementById('diffSearchInput');
+    const activeFilterBar = document.getElementById('activeFilterBar');
+    const filterSummaryText = document.getElementById('filterSummaryText');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
     const valueColHeader = document.getElementById('valueColHeader');
     const itemsTableBody = document.getElementById('itemsTableBody');
     const emptyState = document.getElementById('emptyState');
     const updaterSnippetBox = document.getElementById('updaterSnippetBox');
+    const apiPanel = document.getElementById('apiPanel');
+    const toggleApiPanelBtn = document.getElementById('toggleApiPanelBtn');
+    const exportMenuBtn = document.getElementById('exportMenuBtn');
+    const exportMenu = document.getElementById('exportMenu');
 
     const tabOffsets = document.getElementById('tabOffsets');
     const tabFlags = document.getElementById('tabFlags');
@@ -566,7 +717,7 @@
     async function loadData({ silent = false } = {}) {
       if (!silent) {
         errorBanner.classList.add('hidden');
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
       }
 
@@ -635,7 +786,7 @@
         versionSelect.value = String(selectedVersionIndex);
         selectedCategory = 'All';
 
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
         emptyState.textContent = 'No entries match your current search or filter.';
         renderAll();
@@ -645,7 +796,7 @@
         }
       } catch (err) {
         if (silent) return;
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20 shrink-0';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
         lastUpdatedText.textContent = 'Failed to load data';
         errorText.textContent = `Could not load version data: ${err.message}`;
@@ -717,6 +868,16 @@ var offsetsJson = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(folder) + "/FFlags.json");`;
     }
 
+    function flashCopyBtn(btn, doneText = '✓') {
+      const original = btn.textContent;
+      btn.textContent = doneText;
+      btn.classList.add('text-emerald-300', 'border-emerald-500/40');
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
+      }, 900);
+    }
+
     function initListeners() {
       retryBtn.addEventListener('click', () => loadData());
 
@@ -739,15 +900,101 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         renderDiff();
       });
 
-      searchInput.addEventListener('input', () => { clearTimeout(searchDebounceTimer); searchDebounceTimer = setTimeout(() => { currentPage = 0; renderTable(); }, 120); });
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          currentPage = 0;
+          renderTable();
+        }, 100);
+      });
+
+      diffSearchInput.addEventListener('input', () => {
+        clearTimeout(diffSearchDebounceTimer);
+        diffSearchDebounceTimer = setTimeout(() => {
+          diffPage = 0;
+          renderDiff();
+        }, 100);
+      });
+
+      resetFiltersBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        selectedCategory = 'All';
+        currentPage = 0;
+        renderCategories();
+        renderTable();
+      });
+
+      // Keyboard shortcut: "/" focuses search
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+          e.preventDefault();
+          (activeTab === 'diff' ? diffSearchInput : searchInput).focus();
+        } else if (e.key === 'Escape') {
+          exportMenu.classList.add('hidden');
+          exportMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Sortable headers
+      document.querySelectorAll('.sortable-th').forEach((th) => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (sortKey === key) {
+            sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            sortKey = key;
+            sortDir = 'asc';
+          }
+          currentPage = 0;
+          renderTable();
+        });
+      });
+
+      // Diff status pills
+      document.querySelectorAll('.diff-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          selectedDiffStatus = pill.dataset.status;
+          diffPage = 0;
+          document.querySelectorAll('.diff-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
+              : 'diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200';
+          });
+          renderDiff();
+        });
+      });
+
+      // Autoupdater panel toggle
+      toggleApiPanelBtn.addEventListener('click', () => {
+        const willOpen = apiPanel.classList.contains('hidden');
+        apiPanel.classList.toggle('hidden', !willOpen);
+        toggleApiPanelBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      // Export dropdown toggle
+      exportMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = exportMenu.classList.contains('hidden');
+        exportMenu.classList.toggle('hidden', !willOpen);
+        exportMenuBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!exportMenu.contains(e.target) && !exportMenuBtn.contains(e.target)) {
+          exportMenu.classList.add('hidden');
+          exportMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
       tabOffsets.addEventListener('click', () => switchTab('offsets'));
       tabFlags.addEventListener('click', () => switchTab('flags'));
       tabDiff.addEventListener('click', () => switchTab('diff'));
 
-      document.getElementById('copyHppBtn').addEventListener('click', () => copyExport('hpp'));
-      document.getElementById('copyJsonBtn').addEventListener('click', () => copyExport('json'));
-      document.getElementById('copyLuaBtn').addEventListener('click', () => copyExport('lua'));
-      document.getElementById('downloadJsonBtn').addEventListener('click', downloadJson);
+      document.getElementById('copyHppBtn').addEventListener('click', () => { copyExport('hpp'); exportMenu.classList.add('hidden'); });
+      document.getElementById('copyJsonBtn').addEventListener('click', () => { copyExport('json'); exportMenu.classList.add('hidden'); });
+      document.getElementById('copyLuaBtn').addEventListener('click', () => { copyExport('lua'); exportMenu.classList.add('hidden'); });
+      document.getElementById('downloadJsonBtn').addEventListener('click', () => { downloadJson(); exportMenu.classList.add('hidden'); });
       document.getElementById('downloadHppBtn').addEventListener('click', downloadHpp);
 
       document.getElementById('copyManifestUrlBtn').addEventListener('click', () => {
@@ -766,16 +1013,24 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(current.flagsPath)}`), 'Copied active FFlags.json URL');
       });
 
-      const selectSnippet = (lang, label) => {
+      const selectSnippet = (lang, btnId) => {
         activeSnippetLang = lang;
-        const code = getUpdaterSnippet(lang);
-        updaterSnippetBox.textContent = code;
-        copyToClipboard(code, label);
+        updaterSnippetBox.textContent = getUpdaterSnippet(lang);
+        document.querySelectorAll('.snippet-tab').forEach((b) => {
+          const active = b.id === btnId;
+          b.className = active
+            ? 'snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors bg-zinc-800 text-white'
+            : 'snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+        });
       };
 
-      document.getElementById('copyCsSnippetBtn').addEventListener('click', () => selectSnippet('cs', 'Copied C# snippet'));
-      document.getElementById('copyPySnippetBtn').addEventListener('click', () => selectSnippet('py', 'Copied Python snippet'));
-      document.getElementById('copyPsSnippetBtn').addEventListener('click', () => selectSnippet('ps', 'Copied PowerShell snippet'));
+      document.getElementById('copyCsSnippetBtn').addEventListener('click', () => selectSnippet('cs', 'copyCsSnippetBtn'));
+      document.getElementById('copyPySnippetBtn').addEventListener('click', () => selectSnippet('py', 'copyPySnippetBtn'));
+      document.getElementById('copyPsSnippetBtn').addEventListener('click', () => selectSnippet('ps', 'copyPsSnippetBtn'));
+      document.getElementById('copySnippetCodeBtn').addEventListener('click', (e) => {
+        copyToClipboard(updaterSnippetBox.textContent, `Copied ${activeSnippetLang.toUpperCase()} snippet`);
+        flashCopyBtn(e.currentTarget, 'Copied');
+      });
     }
 
     function switchTab(tab) {
@@ -786,14 +1041,18 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       itemsView.classList.toggle('hidden', isDiff);
       diffView.classList.toggle('hidden', !isDiff);
 
-      const activeClass = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-zinc-800 text-white shadow-sm';
-      const idleClass = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-zinc-400 hover:text-zinc-200';
+      const activeClass = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-zinc-800/90 text-white shadow-sm ring-1 ring-white/10';
+      const idleClass = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200';
 
       tabOffsets.className = tab === 'offsets' ? activeClass : idleClass;
       tabFlags.className = tab === 'flags' ? activeClass : idleClass;
       tabDiff.className = tab === 'diff' ? activeClass : idleClass;
 
-      valueColHeader.textContent = tab === 'flags' ? 'Flag Value' : 'Offset';
+      tabOffsets.setAttribute('aria-selected', String(tab === 'offsets'));
+      tabFlags.setAttribute('aria-selected', String(tab === 'flags'));
+      tabDiff.setAttribute('aria-selected', String(tab === 'diff'));
+
+      valueColHeader.childNodes[0].nodeValue = tab === 'flags' ? 'Flag Value ' : 'Offset ';
       selectedCategory = 'All';
 
       if (!isDiff) {
@@ -817,7 +1076,9 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       const flags = getActiveFlags(current);
 
       lastUpdatedText.textContent = `Updated ${current.updated}`;
-      offsetCountBadge.textContent = `${offsets.length} offsets · ${flags.length} flags`;
+      const countText = `${offsets.length} offsets · ${flags.length} flags`;
+      offsetCountBadge.textContent = countText;
+      mobileCountBadge.textContent = countText;
       updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
 
       const entries = getTabEntries(current);
@@ -836,7 +1097,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         btn.textContent = cat;
         btn.className = active
           ? 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-          : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors';
+          : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.07] hover:text-zinc-200 hover:bg-white/[0.06] transition-colors';
         btn.addEventListener('click', () => {
           selectedCategory = cat;
           currentPage = 0;
@@ -847,16 +1108,25 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       });
     }
 
-    const PAGE_SIZE = 200;
-    let currentPage = 0;
-    let diffPage = 0;
-    let searchDebounceTimer = null;
+    function updateSortIndicators() {
+      document.querySelectorAll('.sortable-th').forEach((th) => {
+        const indicator = th.querySelector('.sort-indicator');
+        if (!indicator) return;
+        if (th.dataset.sort === sortKey) {
+          indicator.textContent = sortDir === 'asc' ? '▲' : '▼';
+          indicator.className = 'sort-indicator ml-1 text-emerald-400 text-[9px]';
+        } else {
+          indicator.textContent = '↕';
+          indicator.className = 'sort-indicator ml-1 text-zinc-700 text-[10px]';
+        }
+      });
+    }
 
     function renderTable(entries = getTabEntries()) {
       const query = searchInput.value.trim().toLowerCase();
       const isFlagsTab = activeTab === 'flags';
 
-      const filtered = entries.filter((o) => {
+      let filtered = entries.filter((o) => {
         const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
         if (!matchesCat) return false;
         if (!query) return true;
@@ -867,6 +1137,20 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
           o.value.toLowerCase().includes(query)
         );
       });
+
+      filtered.sort((a, b) => {
+        const av = String(a[sortKey] ?? '').toLowerCase();
+        const bv = String(b[sortKey] ?? '').toLowerCase();
+        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      });
+
+      updateSortIndicators();
+
+      const hasActiveFilter = Boolean(query) || selectedCategory !== 'All';
+      activeFilterBar.classList.toggle('hidden', !hasActiveFilter);
+      if (hasActiveFilter) {
+        filterSummaryText.textContent = `Showing ${filtered.length} of ${entries.length} entries`;
+      }
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
       if (currentPage >= totalPages) currentPage = totalPages - 1;
@@ -880,7 +1164,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       const fragment = document.createDocumentFragment();
       pageItems.forEach((o) => {
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-zinc-900/50 transition-colors';
+        tr.className = 'hover:bg-white/[0.03] transition-colors group';
 
         const ident = toCppIdentifier(o.name);
         const cppLine = isFlagsTab
@@ -889,24 +1173,28 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         const jsonLine = JSON.stringify({ [o.name]: o.value });
 
         tr.innerHTML = `
-          <td class="py-3 px-4">
-            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">${escapeHtml(o.category)}</span>
+          <td class="py-2.5 px-4">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/[0.04] border border-white/[0.07] text-zinc-300">${escapeHtml(o.category)}</span>
           </td>
-          <td class="py-3 px-4 font-mono text-zinc-100 font-medium">${escapeHtml(o.name)}</td>
-          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${escapeHtml(o.type)}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold break-all">${escapeHtml(o.value)}</td>
-          <td class="py-3 px-4 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1.5">
-              <button class="btn-val px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">${isFlagsTab ? 'Val' : 'Hex'}</button>
-              <button class="btn-cpp px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">C++</button>
-              <button class="btn-json px-2 py-1 rounded text-[11px] font-mono bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">JSON</button>
+          <td class="py-2.5 px-4 font-mono text-zinc-100 font-medium">${escapeHtml(o.name)}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-zinc-500">${escapeHtml(o.type)}</td>
+          <td class="py-2.5 px-4 font-mono text-emerald-400 font-semibold break-all">${escapeHtml(o.value)}</td>
+          <td class="py-2.5 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+              <button class="btn-val px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">${isFlagsTab ? 'Val' : 'Hex'}</button>
+              <button class="btn-cpp px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">C++</button>
+              <button class="btn-json px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">JSON</button>
             </div>
           </td>
         `;
 
-        tr.querySelector('.btn-val').addEventListener('click', () => copyToClipboard(o.value, `Copied ${o.value}`));
-        tr.querySelector('.btn-cpp').addEventListener('click', () => copyToClipboard(cppLine, 'Copied C++ line'));
-        tr.querySelector('.btn-json').addEventListener('click', () => copyToClipboard(jsonLine, 'Copied JSON'));
+        const valBtn = tr.querySelector('.btn-val');
+        const cppBtn = tr.querySelector('.btn-cpp');
+        const jsonBtn = tr.querySelector('.btn-json');
+
+        valBtn.addEventListener('click', () => { copyToClipboard(o.value, `Copied ${o.value}`); flashCopyBtn(valBtn); });
+        cppBtn.addEventListener('click', () => { copyToClipboard(cppLine, 'Copied C++ line'); flashCopyBtn(cppBtn); });
+        jsonBtn.addEventListener('click', () => { copyToClipboard(jsonLine, 'Copied JSON'); flashCopyBtn(jsonBtn); });
 
         fragment.appendChild(tr);
       });
@@ -973,17 +1261,29 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       const flagDiffs = includeFlagsInExports
         ? collectDiffs('FFlag', getActiveFlags(current), getActiveFlags(prev))
         : [];
-      const diffs = [...offsetDiffs, ...flagDiffs];
+      const allDiffs = [...offsetDiffs, ...flagDiffs];
 
-      const added = diffs.filter((d) => d.status === 'Added').length;
-      const updated = diffs.filter((d) => d.status === 'Updated').length;
-      const removed = diffs.filter((d) => d.status === 'Removed').length;
+      const added = allDiffs.filter((d) => d.status === 'Added').length;
+      const updated = allDiffs.filter((d) => d.status === 'Updated').length;
+      const removed = allDiffs.filter((d) => d.status === 'Removed').length;
 
       diffSummaryBadges.innerHTML = `
-        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+${added} Added</span>
-        <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">~${updated} Updated</span>
-        <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">-${removed} Removed</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+${added} Added</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">~${updated} Updated</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">-${removed} Removed</span>
       `;
+
+      const q = diffSearchInput.value.trim().toLowerCase();
+      const diffs = allDiffs.filter((d) => {
+        if (selectedDiffStatus !== 'All' && d.status !== selectedDiffStatus) return false;
+        if (!q) return true;
+        return (
+          d.name.toLowerCase().includes(q) ||
+          d.category.toLowerCase().includes(q) ||
+          d.prev.toLowerCase().includes(q) ||
+          d.curr.toLowerCase().includes(q)
+        );
+      });
 
       diffEmptyState.classList.toggle('hidden', diffs.length > 0);
 
@@ -1003,16 +1303,16 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
             : 'bg-rose-500/10 text-rose-400 border-rose-500/20';
 
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-zinc-900/50 transition-colors';
+        tr.className = 'hover:bg-white/[0.03] transition-colors';
         tr.innerHTML = `
-          <td class="py-3 px-4 font-mono text-xs text-zinc-400">${escapeHtml(d.kind)}</td>
-          <td class="py-3 px-4">
+          <td class="py-2.5 px-4 font-mono text-xs text-zinc-500">${escapeHtml(d.kind)}</td>
+          <td class="py-2.5 px-4">
             <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${escapeHtml(d.status)}</span>
           </td>
-          <td class="py-3 px-4 text-zinc-400 text-xs">${escapeHtml(d.category)}</td>
-          <td class="py-3 px-4 font-mono text-zinc-100">${escapeHtml(d.name)}</td>
-          <td class="py-3 px-4 font-mono text-zinc-500">${escapeHtml(d.prev)}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(d.curr)}</td>
+          <td class="py-2.5 px-4 text-zinc-400 text-xs">${escapeHtml(d.category)}</td>
+          <td class="py-2.5 px-4 font-mono text-zinc-100">${escapeHtml(d.name)}</td>
+          <td class="py-2.5 px-4 font-mono text-zinc-500">${escapeHtml(d.prev)}</td>
+          <td class="py-2.5 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(d.curr)}</td>
         `;
         fragment.appendChild(tr);
       });
