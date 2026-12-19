@@ -39,14 +39,14 @@ select.pill-select{appearance:none;background:var(--panel) url("data:image/svg+x
 .pop-item:hover{background:var(--psoft)}.pop-item small{font:.7rem 'JetBrains Mono',monospace;color:var(--cyan)}.pop-sep{height:1px;background:var(--line);margin:.35rem .3rem}
 .check{accent-color:var(--pink);width:1.1rem;height:1.1rem}
 main{padding-bottom:4rem}
-.hero{padding:2.8rem 0 1.4rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem 2rem;align-items:end}
-.hero-main{display:grid;gap:.7rem;min-width:0}
+.hero{padding:1.5rem 0 1.1rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem 2rem;align-items:center}
+.hero-main{display:grid;gap:.45rem;min-width:0}
 .badge{display:inline-flex;align-items:center;gap:.5rem;width:fit-content;padding:.25rem .8rem .25rem .6rem;border-radius:4px;font:600 .78rem 'JetBrains Mono',monospace;background:var(--oksoft);color:var(--ok);border-left:2px solid currentColor}
 .badge.err{background:var(--bsoft);color:var(--bad)}.dot{width:.45rem;height:.45rem;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .badge:not(.err) .dot{animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hero small{color:var(--t3);font-size:.85rem}
-.hero h2{margin:0;font:700 clamp(2rem,6vw,4.4rem)/1 'Chakra Petch',sans-serif;letter-spacing:-.01em;word-break:break-all;background:var(--hgrad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px var(--glow1))}
+.hero h2{margin:0;font:700 clamp(1.6rem,3.8vw,3.1rem)/1.08 'Chakra Petch',sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--hgrad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px var(--glow1))}
 .hero p{margin:0;color:var(--t2);font-size:.88rem}
 .tiles{display:flex;gap:.6rem}.tile{--c:12px;min-width:7.5rem;padding:.8rem 1.1rem;background:var(--panel2);border-left:2px solid var(--pink)}
 .tile:nth-child(2){border-left-color:var(--cyan)}.tile:nth-child(3){border-left-color:var(--ok)}
@@ -754,6 +754,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
     lastUpdatedText.textContent = `Updated ${current.updated}`;
     countBadge.textContent = `${getActiveOffsets(current).length} offsets · ${getActiveFlags(current).length} flags`;
     $('heroVersion').textContent = current.version;
+    $('heroVersion').title = current.version;
     $('statOffsets').textContent = getActiveOffsets(current).length.toLocaleString();
     $('statFlags').textContent = getActiveFlags(current).length.toLocaleString();
     $('statCats').textContent = new Set(getActiveOffsets(current).map((o) => o.category)).size;
