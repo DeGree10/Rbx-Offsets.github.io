@@ -152,7 +152,6 @@
 
     <!-- Offsets & FFlags Shared View -->
     <section id="itemsView" class="space-y-4">
-      <!-- Search & Category Pills -->
       <div class="flex flex-col lg:flex-row gap-3">
         <div class="relative flex-1">
           <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -168,7 +167,6 @@
         <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1 lg:pb-0"></div>
       </div>
 
-      <!-- Table -->
       <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -236,13 +234,14 @@
 
     let versionsData = [];
     let selectedVersionIndex = 0;
-    let activeTab = 'offsets'; // 'offsets' | 'flags' | 'diff'
+    let activeTab = 'offsets';
     let selectedCategory = 'All';
     let includeEnums = true;
     let includeFlagsInExports = true;
     let activeSnippetLang = 'cs';
     let toastTimer = null;
     let refreshTimer = null;
+    let visibilityListenerAttached = false;
     let lastManifestSignature = '';
 
     const versionSelect = document.getElementById('versionSelect');
@@ -359,11 +358,20 @@
       return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
     }
 
+    async function fetchJsonStrict(url) {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error(`Invalid JSON in ${url}`);
+      }
+    }
+
     async function fetchJsonOptional(relPath, cacheBust) {
       try {
-        const res = await fetch(`./${toSafeRelativePath(relPath)}?${cacheBust}`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        return await res.json();
+        return await fetchJsonStrict(`./${toSafeRelativePath(relPath)}?${cacheBust}`);
       } catch {
         return null;
       }
@@ -464,21 +472,19 @@
         if (categoryOrName === 'metadata' || categoryOrName === 'version' || categoryOrName === 'updated') continue;
         if (val && typeof val === 'object' && !Array.isArray(val)) {
           for (const [name, innerVal] of Object.entries(val)) {
-            const formatted = formatFlagValue(innerVal);
             list.push({
               category: categoryOrName,
               name,
               type: inferFlagType(innerVal),
-              value: formatted,
+              value: formatFlagValue(innerVal),
             });
           }
         } else {
-          const formatted = formatFlagValue(val);
           list.push({
             category: inferFlagCategory(categoryOrName),
             name: categoryOrName,
             type: inferFlagType(val),
-            value: formatted,
+            value: formatFlagValue(val),
           });
         }
       }
@@ -525,10 +531,7 @@
 
       try {
         const cacheBust = `t=${Date.now()}`;
-        const manifestRes = await fetch(`${MANIFEST_URL}?${cacheBust}`, { cache: 'no-store' });
-        if (!manifestRes.ok) throw new Error(`HTTP ${manifestRes.status} loading ${MANIFEST_URL}`);
-
-        const entries = await manifestRes.json();
+        const entries = await fetchJsonStrict(`${MANIFEST_URL}?${cacheBust}`);
         if (!Array.isArray(entries) || !entries.length) {
           throw new Error('versions.json must be a non-empty array of version folder entries.');
         }
@@ -544,9 +547,7 @@
             const paths = resolveEntryPaths(entry);
             const fallbackVersion = paths.folder || paths.offsetsPath.replace(/\.json$/i, '');
 
-            const offsetsRes = await fetch(`./${toSafeRelativePath(paths.offsetsPath)}?${cacheBust}`, { cache: 'no-store' });
-            if (!offsetsRes.ok) throw new Error(`HTTP ${offsetsRes.status} loading ${paths.offsetsPath}`);
-            const offsetsJson = await offsetsRes.json();
+            const offsetsJson = await fetchJsonStrict(`./${toSafeRelativePath(paths.offsetsPath)}?${cacheBust}`);
             const flagsJson = await fetchJsonOptional(paths.flagsPath, cacheBust);
 
             const normalizedOffsets = normalizeOffsetsPayload(offsetsJson, fallbackVersion, paths.offsetsPath);
@@ -572,6 +573,7 @@
           })
         );
 
+        const previousSelectedVersion = versionsData[selectedVersionIndex]?.version;
         const previousTopVersion = versionsData[0]?.version;
         versionsData = loaded;
         lastManifestSignature = signature;
@@ -585,8 +587,11 @@
         });
         versionSelect.disabled = false;
 
-        selectedVersionIndex = 0;
-        versionSelect.value = '0';
+        const preservedIdx = previousSelectedVersion
+          ? versionsData.findIndex((v) => v.version === previousSelectedVersion)
+          : -1;
+        selectedVersionIndex = preservedIdx >= 0 ? preservedIdx : 0;
+        versionSelect.value = String(selectedVersionIndex);
         selectedCategory = 'All';
 
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
@@ -619,11 +624,14 @@
         }
       }, AUTO_REFRESH_MS);
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          loadData({ silent: true });
-        }
-      });
+      if (!visibilityListenerAttached) {
+        visibilityListenerAttached = true;
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            loadData({ silent: true });
+          }
+        });
+      }
     }
 
     function getCurrentVersion() {
@@ -687,6 +695,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
       includeFlagsToggle.addEventListener('change', (e) => {
         includeFlagsInExports = e.target.checked;
+        renderDiff();
       });
 
       searchInput.addEventListener('input', () => renderTable());
@@ -1005,7 +1014,8 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       });
       out += `}\n`;
 
-      if (includeFlagsInExports && current.flags.length) {
+      const includeFlags = includeFlagsInExports && current.flags.length > 0;
+      if (includeFlags) {
         out += `\nlocal FFlags = {\n`;
         current.flags.forEach((f) => {
           const val = f.type === 'int' || f.type === 'double' || f.type === 'bool' || f.type === 'offset_hex'
@@ -1016,7 +1026,9 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         out += `}\n`;
       }
 
-      out += `\nreturn { Offsets = Offsets, FFlags = FFlags }\n`;
+      out += includeFlags
+        ? `\nreturn { Offsets = Offsets, FFlags = FFlags }\n`
+        : `\nreturn { Offsets = Offsets }\n`;
       return out;
     }
 
@@ -1027,34 +1039,52 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       if (format === 'lua') copyToClipboard(buildLua(), 'Copied Lua table');
     }
 
-    function downloadJson() {
-      const current = getCurrentVersion();
-      if (!current) return;
-      const blob = new Blob([buildJson()], { type: 'application/json;charset=utf-8' });
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `offsets-${current.version}.json`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Downloaded offsets-${current.version}.json`);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    function downloadJson() {
+      const current = getCurrentVersion();
+      if (!current) return;
+      downloadTextFile(`offsets-${current.version}.json`, buildJson(), 'application/json;charset=utf-8');
     }
 
     function downloadHpp() {
       const current = getCurrentVersion();
       if (!current) return;
-      const blob = new Blob([buildHpp()], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `offsets-${current.version}.hpp`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded offsets-${current.version}.hpp`);
+      downloadTextFile(`offsets-${current.version}.hpp`, buildHpp(), 'text/plain;charset=utf-8');
     }
 
-    function copyToClipboard(text, message) {
-      navigator.clipboard.writeText(text).then(() => showToast(message));
+    async function copyToClipboard(text, message) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          showToast(message);
+          return;
+        }
+      } catch {
+        // Fall through to execCommand
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } finally {
+        document.body.removeChild(ta);
+      }
     }
 
     function showToast(message) {
