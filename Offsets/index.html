@@ -185,6 +185,13 @@
         <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
           Loading version folders...
         </div>
+        <div id="tablePager" class="hidden flex items-center justify-between gap-3 px-4 py-2.5 border-t border-zinc-800/80 bg-zinc-900/40 text-xs text-zinc-400">
+          <span id="pagerInfo" class="font-mono"></span>
+          <div class="flex items-center gap-2">
+            <button id="prevPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Prev</button>
+            <button id="nextPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Next</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -213,6 +220,13 @@
         </div>
         <div id="diffEmptyState" class="hidden py-12 text-center text-sm text-zinc-500">
           No differences found (or this is the oldest available version).
+        </div>
+        <div id="diffPager" class="hidden flex items-center justify-between gap-3 px-4 py-2.5 border-t border-zinc-800/80 bg-zinc-900/40 text-xs text-zinc-400">
+          <span id="diffPagerInfo" class="font-mono"></span>
+          <div class="flex items-center gap-2">
+            <button id="diffPrevPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Prev</button>
+            <button id="diffNextPageBtn" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 disabled:opacity-40">Next</button>
+          </div>
         </div>
       </div>
     </section>
@@ -725,7 +739,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         renderDiff();
       });
 
-      searchInput.addEventListener('input', () => renderTable());
+      searchInput.addEventListener('input', () => { clearTimeout(searchDebounceTimer); searchDebounceTimer = setTimeout(() => { currentPage = 0; renderTable(); }, 120); });
       tabOffsets.addEventListener('click', () => switchTab('offsets'));
       tabFlags.addEventListener('click', () => switchTab('flags'));
       tabDiff.addEventListener('click', () => switchTab('diff'));
@@ -766,6 +780,8 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
     function switchTab(tab) {
       activeTab = tab;
+      currentPage = 0;
+      diffPage = 0;
       const isDiff = tab === 'diff';
       itemsView.classList.toggle('hidden', isDiff);
       diffView.classList.toggle('hidden', !isDiff);
@@ -823,6 +839,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
           : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors';
         btn.addEventListener('click', () => {
           selectedCategory = cat;
+          currentPage = 0;
           renderCategories(entries);
           renderTable(entries);
         });
@@ -830,25 +847,38 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
       });
     }
 
+    const PAGE_SIZE = 200;
+    let currentPage = 0;
+    let diffPage = 0;
+    let searchDebounceTimer = null;
+
     function renderTable(entries = getTabEntries()) {
       const query = searchInput.value.trim().toLowerCase();
       const isFlagsTab = activeTab === 'flags';
 
       const filtered = entries.filter((o) => {
         const matchesCat = selectedCategory === 'All' || o.category === selectedCategory;
-        const matchesQuery =
-          !query ||
+        if (!matchesCat) return false;
+        if (!query) return true;
+        return (
           o.name.toLowerCase().includes(query) ||
           o.category.toLowerCase().includes(query) ||
           o.type.toLowerCase().includes(query) ||
-          o.value.toLowerCase().includes(query);
-        return matchesCat && matchesQuery;
+          o.value.toLowerCase().includes(query)
+        );
       });
 
-      itemsTableBody.innerHTML = '';
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage >= totalPages) currentPage = totalPages - 1;
+      if (currentPage < 0) currentPage = 0;
+
+      const start = currentPage * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
       emptyState.classList.toggle('hidden', filtered.length > 0);
 
-      filtered.forEach((o) => {
+      const fragment = document.createDocumentFragment();
+      pageItems.forEach((o) => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-zinc-900/50 transition-colors';
 
@@ -878,8 +908,26 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         tr.querySelector('.btn-cpp').addEventListener('click', () => copyToClipboard(cppLine, 'Copied C++ line'));
         tr.querySelector('.btn-json').addEventListener('click', () => copyToClipboard(jsonLine, 'Copied JSON'));
 
-        itemsTableBody.appendChild(tr);
+        fragment.appendChild(tr);
       });
+
+      itemsTableBody.replaceChildren(fragment);
+
+      const pager = document.getElementById('tablePager');
+      const pagerInfo = document.getElementById('pagerInfo');
+      const prevBtn = document.getElementById('prevPageBtn');
+      const nextBtn = document.getElementById('nextPageBtn');
+
+      if (pager && filtered.length > PAGE_SIZE) {
+        pager.classList.remove('hidden');
+        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${filtered.length} (Page ${currentPage + 1}/${totalPages})`;
+        prevBtn.disabled = currentPage === 0;
+        nextBtn.disabled = currentPage >= totalPages - 1;
+        prevBtn.onclick = () => { currentPage--; renderTable(entries); };
+        nextBtn.onclick = () => { currentPage++; renderTable(entries); };
+      } else if (pager) {
+        pager.classList.add('hidden');
+      }
     }
 
     function collectDiffs(kind, currList, prevList) {
@@ -906,6 +954,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
     function renderDiff() {
       const current = getCurrentVersion();
+      const pager = document.getElementById('diffPager');
       if (!current) return;
       const prev = versionsData[selectedVersionIndex + 1];
       diffTableBody.innerHTML = '';
@@ -914,6 +963,7 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
         diffHeaderText.textContent = `${current.version} (oldest version — nothing to compare against)`;
         diffSummaryBadges.innerHTML = '';
         diffEmptyState.classList.remove('hidden');
+        if (pager) pager.classList.add('hidden');
         return;
       }
 
@@ -937,7 +987,14 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
 
       diffEmptyState.classList.toggle('hidden', diffs.length > 0);
 
-      diffs.forEach((d) => {
+      const totalPages = Math.max(1, Math.ceil(diffs.length / PAGE_SIZE));
+      if (diffPage >= totalPages) diffPage = totalPages - 1;
+      if (diffPage < 0) diffPage = 0;
+      const start = diffPage * PAGE_SIZE;
+      const pageItems = diffs.slice(start, start + PAGE_SIZE);
+
+      const fragment = document.createDocumentFragment();
+      pageItems.forEach((d) => {
         const badgeClass =
           d.status === 'Added'
             ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
@@ -957,8 +1014,23 @@ var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(f
           <td class="py-3 px-4 font-mono text-zinc-500">${escapeHtml(d.prev)}</td>
           <td class="py-3 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(d.curr)}</td>
         `;
-        diffTableBody.appendChild(tr);
+        fragment.appendChild(tr);
       });
+      diffTableBody.replaceChildren(fragment);
+
+      const pagerInfo = document.getElementById('diffPagerInfo');
+      const prevBtn = document.getElementById('diffPrevPageBtn');
+      const nextBtn = document.getElementById('diffNextPageBtn');
+      if (pager && diffs.length > PAGE_SIZE) {
+        pager.classList.remove('hidden');
+        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${diffs.length} (Page ${diffPage + 1}/${totalPages})`;
+        prevBtn.disabled = diffPage === 0;
+        nextBtn.disabled = diffPage >= totalPages - 1;
+        prevBtn.onclick = () => { diffPage--; renderDiff(); };
+        nextBtn.onclick = () => { diffPage++; renderDiff(); };
+      } else if (pager) {
+        pager.classList.add('hidden');
+      }
     }
 
     function buildHpp() {
