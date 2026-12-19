@@ -1,1363 +1,1115 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OffsetsHub — Memory Offsets &amp; FFlags Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    :root {
-      color-scheme: dark;
-    }
-    body {
-      background-color: #060608;
-      background-image:
-        radial-gradient(ellipse 80% 45% at 50% -15%, rgba(16, 185, 129, 0.12), transparent 65%),
-        radial-gradient(ellipse 50% 30% at 90% 10%, rgba(56, 189, 248, 0.06), transparent 60%);
-      background-attachment: fixed;
-      color: #e4e4e7;
-    }
-    .glass-panel {
-      background: rgba(15, 15, 18, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .scrollbar-hide::-webkit-scrollbar {
-      display: none;
-    }
-    .scrollbar-hide {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-  </style>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OffsetsHub — Memory Offsets &amp; FFlags Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script>(function(){try{var t=localStorage.getItem('oh-theme');if(!t)t='dark';document.documentElement.dataset.theme=t}catch(e){}})();</script>
+<style>
+:root,[data-theme="dark"]{color-scheme:dark;--bg:#07060f;--panel:#0f0d1c;--panel2:#171430;--panel3:#221e44;--edge:linear-gradient(135deg,rgba(255,61,154,.6),rgba(56,232,255,.28) 55%,rgba(255,255,255,.07));--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.18);--text:#f5f3ff;--t2:#aeaacb;--t3:#726e98;--pink:#ff3d9a;--cyan:#38e8ff;--ink:#14041c;--psoft:rgba(255,61,154,.13);--csoft:rgba(56,232,255,.1);--cline:rgba(56,232,255,.38);--ok:#4dffb0;--oksoft:rgba(77,255,176,.11);--warn:#ffc84d;--wsoft:rgba(255,200,77,.12);--bad:#ff5c7a;--bsoft:rgba(255,92,122,.13);--hgrad:linear-gradient(100deg,#fff 0%,#ffd6ec 35%,#ff3d9a 80%);--glow1:rgba(255,61,154,.2);--glow2:rgba(56,232,255,.13);--grid:rgba(255,255,255,.035);--hover:rgba(255,61,154,.07)}
+[data-theme="light"]{color-scheme:light;--bg:#f4f2fb;--panel:#fff;--panel2:#efecfa;--panel3:#e2ddf4;--edge:linear-gradient(135deg,rgba(214,18,111,.55),rgba(10,127,153,.3) 55%,rgba(20,10,60,.08));--line:rgba(20,10,60,.09);--line2:rgba(20,10,60,.2);--text:#16112b;--t2:#52496f;--t3:#8a82a8;--pink:#d6126f;--cyan:#0a7f99;--ink:#fff;--psoft:rgba(214,18,111,.09);--csoft:rgba(10,127,153,.09);--cline:rgba(10,127,153,.4);--ok:#0b8a56;--oksoft:rgba(11,138,86,.1);--warn:#a65a05;--wsoft:rgba(166,90,5,.1);--bad:#c0183f;--bsoft:rgba(192,24,63,.09);--hgrad:linear-gradient(100deg,#16112b 0%,#16112b 40%,#d6126f 100%);--glow1:rgba(214,18,111,.1);--glow2:rgba(10,127,153,.08);--grid:rgba(20,10,60,.045);--hover:rgba(214,18,111,.05)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60rem 30rem at 8% -8%,var(--glow1),transparent 70%),radial-gradient(50rem 26rem at 100% 0,var(--glow2),transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px;-webkit-mask-image:linear-gradient(#000 40%,transparent 95%);mask-image:linear-gradient(#000 40%,transparent 95%)}
+.mono,code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}.disp{font-family:'Chakra Petch',Inter,sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:4px}
+.hidden{display:none!important}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wrap{max-width:74rem;margin:0 auto;padding:0 1.25rem;position:relative;z-index:1}
+.cut{clip-path:polygon(0 0,calc(100% - var(--c,12px)) 0,100% var(--c,12px),100% 100%,var(--c,12px) 100%,0 calc(100% - var(--c,12px)))}
+.card{--c:16px;position:relative;background:var(--edge)}.card:before{content:"";position:absolute;inset:1px;background:var(--panel);clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,15px 100%,0 calc(100% - 15px))}
+.card{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}.card>*{position:relative}
+.nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:4rem}
+.brand{display:flex;align-items:center;gap:.7rem;font:700 1.25rem 'Chakra Petch',sans-serif;letter-spacing:.01em}
+.logo{--c:9px;width:2.3rem;height:2.3rem;display:grid;place-items:center;font:700 .82rem 'JetBrains Mono',monospace;color:var(--ink);background:var(--pink);box-shadow:0 0 22px -2px var(--pink)}
+.row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.btn{--c:9px;display:inline-flex;align-items:center;gap:.45rem;padding:.55rem 1.05rem;min-height:2.5rem;font-size:.85rem;font-weight:600;background:var(--panel3);border:0;color:var(--text);transition:background .15s,color .15s}
+.btn:hover{background:var(--line2)}.btn:focus-visible{background:var(--cyan);color:var(--ink);outline:none}
+.btn.primary{background:var(--pink);color:var(--ink);font-weight:700}.btn.primary:hover{filter:brightness(1.12);background:var(--pink)}
+.btn.ghost{background:none;color:var(--t2)}.btn.ghost:hover{background:var(--panel2);color:var(--text)}
+.btn.icon{width:2.5rem;padding:0;justify-content:center}.btn[aria-expanded="true"]{background:var(--panel3);color:var(--cyan)}.ico{width:1.05rem;height:1.05rem;flex:none}
+.btn.done{background:var(--oksoft);color:var(--ok)}
+select.pill-select{appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2338e8ff' stroke-width='2.4'%3E%3Cpath d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") no-repeat right .7rem center/1rem;border:1px solid var(--cline);border-radius:6px;padding:.55rem 2.3rem .55rem .9rem;min-height:2.5rem;font:600 .8rem 'JetBrains Mono',monospace;color:var(--cyan);max-width:15rem;cursor:pointer}
+.pop-anchor{position:relative}.popover{position:absolute;right:0;top:calc(100% + .55rem);width:17rem;padding:.4rem;z-index:50;background:var(--panel);border:1px solid var(--line2);border-top:2px solid var(--pink);border-radius:6px;box-shadow:0 24px 60px -16px rgba(0,0,0,.8)}
+.pop-title{padding:.5rem .7rem .2rem;font-size:.75rem;font-weight:600;color:var(--t3)}
+.pop-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.62rem .7rem;border:0;background:none;border-radius:4px;font-size:.88rem;text-align:left}
+.pop-item:hover{background:var(--psoft)}.pop-item small{font:.7rem 'JetBrains Mono',monospace;color:var(--cyan)}.pop-sep{height:1px;background:var(--line);margin:.35rem .3rem}
+.check{accent-color:var(--pink);width:1.1rem;height:1.1rem}
+main{padding-bottom:4rem}
+.hero{padding:2.8rem 0 1.4rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem 2rem;align-items:end}
+.hero-main{display:grid;gap:.7rem;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:.5rem;width:fit-content;padding:.25rem .8rem .25rem .6rem;border-radius:4px;font:600 .78rem 'JetBrains Mono',monospace;background:var(--oksoft);color:var(--ok);border-left:2px solid currentColor}
+.badge.err{background:var(--bsoft);color:var(--bad)}.dot{width:.45rem;height:.45rem;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.badge:not(.err) .dot{animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hero small{color:var(--t3);font-size:.85rem}
+.hero h2{margin:0;font:700 clamp(2rem,6vw,4.4rem)/1 'Chakra Petch',sans-serif;letter-spacing:-.01em;word-break:break-all;background:var(--hgrad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px var(--glow1))}
+.hero p{margin:0;color:var(--t2);font-size:.88rem}
+.tiles{display:flex;gap:.6rem}.tile{--c:12px;min-width:7.5rem;padding:.8rem 1.1rem;background:var(--panel2);border-left:2px solid var(--pink)}
+.tile:nth-child(2){border-left-color:var(--cyan)}.tile:nth-child(3){border-left-color:var(--ok)}
+.tile b{display:block;font:700 1.9rem/1.1 'Chakra Petch',sans-serif}.tile span{font-size:.78rem;color:var(--t2)}
+.search{position:relative;grid-column:1/-1}.search svg{position:absolute;left:1.2rem;top:50%;transform:translateY(-50%);width:1.2rem;color:var(--pink)}
+.search input{width:100%;height:3.6rem;padding:0 3.4rem 0 3.4rem;border-radius:8px;border:1px solid var(--line2);background:var(--panel);font-size:1.02rem;transition:box-shadow .2s,border-color .2s}
+.search input::placeholder{color:var(--t3)}.search input:focus-visible{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px var(--psoft),0 0 34px -6px var(--pink)}
+.search kbd{position:absolute;right:1.1rem;top:50%;transform:translateY(-50%);font:.72rem 'JetBrains Mono',monospace;color:var(--cyan);border:1px solid var(--cline);border-radius:4px;padding:.05rem .45rem}
+.tabs-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.75rem;margin:.6rem 0 1rem;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:.4rem}.tabs button{position:relative;border:0;background:none;padding:.7rem 1.1rem;font:600 1.05rem 'Chakra Petch',sans-serif;color:var(--t3);letter-spacing:.01em}
+.tabs button:hover{color:var(--text)}.tabs button[aria-selected="true"]{color:var(--text)}
+.tabs button[aria-selected="true"]:after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:-1px;height:3px;background:var(--pink);box-shadow:0 0 14px 1px var(--pink)}
+.seg{display:inline-flex;gap:.25rem;flex-wrap:wrap}
+.seg button{border:1px solid var(--line2);background:var(--panel);padding:.4rem .95rem;min-height:2.3rem;border-radius:4px;font-size:.82rem;font-weight:600;color:var(--t2)}
+.seg button:hover{color:var(--text);border-color:var(--cyan)}.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--pink);color:var(--ink);border-color:transparent}
+.stack{display:grid;gap:.85rem}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding:.15rem .1rem .45rem;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.rail-item{flex:none;display:inline-flex;align-items:center;gap:.5rem;padding:.38rem .85rem;border-radius:4px;border:1px solid var(--line2);background:var(--panel);font-size:.82rem;font-weight:550;color:var(--t2)}
+.rail-item:hover{color:var(--text);border-color:var(--cyan)}.rail-item[aria-pressed="true"]{background:var(--csoft);color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 16px -6px var(--cyan)}
+.rail-item em{font:normal .72rem 'JetBrains Mono',monospace;opacity:.65}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.8rem 1.1rem;margin-top:1rem;border-radius:6px;background:var(--bsoft);border-left:3px solid var(--bad);color:var(--bad);font-size:.88rem}
+.filter-summary{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.85rem;color:var(--t2)}
+.filter-summary b{color:var(--text)}.tag{padding:.1rem .6rem;border-radius:4px;background:var(--panel3);font:.76rem 'JetBrains Mono',monospace;color:var(--cyan)}
+.linkbtn{border:0;background:none;color:var(--pink);font-weight:700;font-size:.85rem;padding:.2rem .4rem}.linkbtn:hover{text-decoration:underline}
+.scroll{overflow:auto;max-height:68vh}.scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:var(--panel3);border-radius:99px}
+table{width:100%;border-collapse:separate;border-spacing:0}table.wide{min-width:46rem}
+thead th{position:sticky;top:0;z-index:5;text-align:left;font-size:.78rem;font-weight:600;color:var(--t3);background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line2);padding:0;white-space:nowrap}
+thead th>button,thead th>.th{display:flex;align-items:center;gap:.35rem;width:100%;padding:.95rem 1.25rem;border:0;background:none;color:inherit;text-align:left;font:inherit}
+thead th>button:hover{color:var(--text)}.arrow{font-size:.6rem;width:.7rem}th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--pink)}
+tbody td{padding:.75rem 1.25rem;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover td{background:var(--hover)}tbody tr:hover td:first-child{box-shadow:inset 3px 0 var(--pink)}tbody tr:last-child td{border-bottom:0}
+.cat{font-size:.78rem;color:var(--t2);background:var(--panel2);padding:.15rem .65rem;border-radius:4px;display:inline-block}
+.name{font:600 .88rem 'JetBrains Mono',monospace;word-break:break-all}.type{font:.78rem 'JetBrains Mono',monospace;color:var(--t3)}
+.val{border:1px solid var(--cline);background:var(--csoft);color:var(--cyan);border-radius:4px;padding:.3rem .75rem;font:600 .85rem 'JetBrains Mono',monospace;word-break:break-all;text-align:left;text-shadow:0 0 12px var(--cyan)}
+.val:hover{background:var(--cyan);color:var(--ink);text-shadow:none}
+.qc{display:inline-flex;gap:.3rem}
+.qc button{padding:.34rem .8rem;min-height:2.1rem;border-radius:4px;border:1px solid var(--line2);background:var(--panel);font:600 .78rem Inter,sans-serif;color:var(--t2)}
+.qc button:hover{color:var(--text);border-color:var(--cyan)}.qc .btn-val{background:var(--pink);color:var(--ink);border-color:transparent}.qc .btn-val:hover{filter:brightness(1.12);color:var(--ink)}
+.qc button.done{background:var(--oksoft);color:var(--ok);border-color:var(--ok)}
+.empty{padding:4rem 1rem;text-align:center;color:var(--t3)}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.8rem 1.25rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--t2)}.pager button:disabled{opacity:.4;cursor:not-allowed}
+.st{display:inline-block;padding:.12rem .65rem;border-radius:4px;font-size:.76rem;font-weight:700}
+.st.Added{background:var(--oksoft);color:var(--ok)}.st.Updated{background:var(--wsoft);color:var(--warn)}.st.Removed{background:var(--bsoft);color:var(--bad)}
+.chg{display:inline-block;padding:.12rem .55rem;border-radius:4px;font:.82rem 'JetBrains Mono',monospace;word-break:break-all}
+.chg.old{background:var(--bsoft);color:var(--bad);text-decoration:line-through}.chg.new{background:var(--oksoft);color:var(--ok);font-weight:600}.chg.none{color:var(--t3)}
+.summary{padding:1rem 1.25rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem}
+.api{padding:1.4rem;display:grid;gap:1rem;margin-bottom:1rem}.api h2{margin:0;font:700 1.3rem 'Chakra Petch',sans-serif}.api p{margin:.2rem 0 0;font-size:.85rem;color:var(--t3)}.endpoints{display:grid;gap:.5rem}
+.ep{display:flex;align-items:center;gap:.7rem;padding:.4rem .5rem .4rem 1rem;border-radius:6px;background:var(--panel2);border-left:2px solid var(--cyan);min-width:0}
+.ep .m{font:700 .68rem 'JetBrains Mono',monospace;color:var(--ok)}.ep .l{font-size:.8rem;color:var(--t2);width:8rem;flex:none}
+.ep code{flex:1;min-width:0;font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cyan)}.ep .btn{min-height:2.1rem;padding:.3rem .85rem}
+.code{position:relative;border-radius:6px;background:var(--bg);border:1px solid var(--line2)}.code pre{margin:0;padding:1.1rem 6rem 1.1rem 1.1rem;overflow-x:auto;font-size:.78rem;line-height:1.7}
+.code .btn{position:absolute;top:.65rem;right:.65rem;min-height:2.1rem;padding:.3rem .85rem;font-size:.78rem}
+#toast{position:fixed;left:50%;bottom:1.5rem;z-index:80;display:flex;align-items:center;gap:.6rem;padding:.7rem 1.2rem;border-radius:6px;font-weight:600;font-size:.86rem;background:var(--panel);border:1px solid var(--ok);box-shadow:0 0 30px -6px var(--ok);opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:.2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast .dot{color:var(--ok)}
+#diffSearchWrap .search{margin:0}#diffSearchWrap input{height:3rem}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.tiles{display:grid;grid-template-columns:repeat(3,1fr)}.tile{min-width:0;padding:.7rem .8rem}.tile b{font-size:1.4rem}}
+@media(max-width:720px){.ep .l,.nav .brand span.n{display:none}.tabs button{padding:.7rem .7rem;font-size:.95rem}
+table.stack-m{min-width:0}table.stack-m thead{display:none}table.stack-m tbody,table.stack-m tr{display:block}
+table.stack-m tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n v" "c v" "q q";gap:.4rem .75rem;padding:1rem 1.1rem;border-bottom:1px solid var(--line)}
+table.stack-m tbody td{padding:0;border:0;background:none!important;box-shadow:none!important}table.stack-m td:nth-child(1){grid-area:c}table.stack-m td:nth-child(2){grid-area:n}table.stack-m td:nth-child(3){display:none}
+table.stack-m td:nth-child(4){grid-area:v;align-self:start}table.stack-m td:nth-child(5){grid-area:q;text-align:left!important}.scroll{max-height:none}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body>
+<header class="nav"><div class="wrap">
+  <div class="brand"><div class="logo cut" aria-hidden="true">0x</div><span class="n">OffsetsHub</span></div>
+  <div class="row">
+    <label for="versionSelect" class="sr-only">Version</label><select id="versionSelect" class="pill-select" disabled></select>
+    <button id="themeBtn" class="btn icon cut" aria-label="Switch to light theme" title="Toggle theme"><svg class="ico" id="themeIcon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"></svg></button>
+    <div class="pop-anchor"><button id="exportMenuBtn" class="btn primary cut" aria-expanded="false" aria-haspopup="true" aria-controls="exportMenu"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>Export</button>
+      <div id="exportMenu" class="popover hidden"><div class="pop-title">Copy to clipboard</div>
+        <button id="copyHppBtn" class="pop-item"><span>Copy C++ (.hpp)</span><small>.hpp</small></button>
+        <button id="copyJsonBtn" class="pop-item"><span>Copy JSON</span><small>.json</small></button>
+        <button id="copyLuaBtn" class="pop-item"><span>Copy Lua</span><small>.lua</small></button><div class="pop-sep"></div>
+        <div class="pop-title">Save as a file</div>
+        <button id="downloadHppBtn" class="pop-item"><span>Download .hpp</span><small>file</small></button>
+        <button id="downloadJsonBtn" class="pop-item"><span>Download .json</span><small>file</small></button></div></div>
+  </div></div></header>
 
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060608]/80 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-emerald-600/5 border border-emerald-500/30 shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)] flex items-center justify-center text-emerald-400 font-mono font-bold text-sm shrink-0">
-          0x
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2.5">
-            <h1 class="font-semibold text-zinc-100 tracking-tight leading-none text-[15px]">OffsetsHub</h1>
-            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              Loading...
-            </span>
-          </div>
-          <p id="lastUpdatedText" class="text-[11px] text-zinc-500 mt-1 truncate">Fetching latest offsets &amp; flags...</p>
-        </div>
-      </div>
-
-      <!-- Version Switcher -->
-      <div class="flex items-center gap-2.5 shrink-0">
-        <span id="offsetCountBadge" class="hidden md:inline-flex items-center font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.07] text-zinc-400">
-          0 offsets · 0 flags
-        </span>
-        <div class="relative">
-          <label for="versionSelect" class="sr-only">Version</label>
-          <select
-            id="versionSelect"
-            disabled
-            class="appearance-none bg-zinc-900/90 hover:bg-zinc-900 border border-white/10 text-zinc-100 text-xs sm:text-[13px] font-mono rounded-xl pl-3.5 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/60 cursor-pointer disabled:opacity-50 transition-colors"
-          ></select>
-          <svg class="w-4 h-4 text-zinc-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </div>
+<main class="wrap">
+  <div id="errorBanner" class="banner hidden" role="alert"><span id="errorText"></span><button id="retryBtn" class="btn cut">Try again</button></div>
+  <section class="hero">
+    <div class="hero-main">
+      <span id="statusBadge" class="badge" role="status"><span class="dot"></span>Loading…</span>
+      <h2 id="heroVersion">—</h2>
+      <p><span id="lastUpdatedText">Fetching the latest data…</span><span id="countBadge" class="sr-only">0 offsets · 0 flags</span></p>
     </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-
-    <!-- Status / Error Banner -->
-    <div id="errorBanner" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-200">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
-        <span id="errorText" class="truncate"></span>
-      </div>
-      <button id="retryBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/20 text-rose-100 font-medium transition-colors">
-        Retry
-      </button>
+    <div class="tiles" aria-label="Build totals">
+      <div class="tile cut"><b id="statOffsets">0</b><span>Offsets</span></div>
+      <div class="tile cut"><b id="statFlags">0</b><span>FFlags</span></div>
+      <div class="tile cut"><b id="statCats">0</b><span>Categories</span></div>
     </div>
+    <div id="heroSearch" style="grid-column:1/-1;display:grid"><div class="search"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.3-4.3"/></svg><label for="searchInput" class="sr-only">Search by name, value or type</label><input id="searchInput" type="search" placeholder="Search by name, value or type" autocomplete="off"/><kbd>/</kbd></div></div>
+  </section>
 
-    <!-- Navigation Tabs & Export Toolbar -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <!-- Segmented Tabs -->
-      <div class="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="View Switcher" class="inline-flex p-1 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-          <button id="tabOffsets" role="tab" aria-selected="true" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-zinc-800/90 text-white shadow-sm ring-1 ring-white/10">
-            Offsets
-          </button>
-          <button id="tabFlags" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200">
-            FFlags
-          </button>
-          <button id="tabDiff" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200">
-            Version Diff
-          </button>
-        </div>
-
-        <span id="mobileCountBadge" class="md:hidden font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.07] text-zinc-400">
-          0 offsets · 0 flags
-        </span>
-      </div>
-
-      <!-- Actions & Export Dropdown -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="toggleApiPanelBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-zinc-300 transition-colors">
-          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          Autoupdater API
-        </button>
-
-        <div class="relative">
-          <button id="exportMenuBtn" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-zinc-100 transition-colors">
-            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            Copy / Export
-            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-
-          <!-- Export Popover -->
-          <div id="exportMenu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl glass-panel shadow-2xl shadow-black/70 p-2 z-50 space-y-1">
-            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Quick Copy</div>
-            <button id="copyHppBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
-              <span>Copy C++ Header</span>
-              <span class="font-mono text-[10px] text-zinc-500">.hpp</span>
-            </button>
-            <button id="copyJsonBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
-              <span>Copy JSON</span>
-              <span class="font-mono text-[10px] text-zinc-500">.json</span>
-            </button>
-            <button id="copyLuaBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
-              <span>Copy Lua Table</span>
-              <span class="font-mono text-[10px] text-zinc-500">.lua</span>
-            </button>
-
-            <div class="my-1 border-t border-white/[0.06]"></div>
-            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Downloads</div>
-            <button id="downloadHppBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-emerald-300 hover:bg-emerald-500/10 flex items-center justify-between transition-colors">
-              <span>Download .hpp</span>
-              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-              </svg>
-            </button>
-            <button id="downloadJsonBtn" class="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] flex items-center justify-between transition-colors">
-              <span>Download .json</span>
-              <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-              </svg>
-            </button>
-
-            <div class="my-1 border-t border-white/[0.06]"></div>
-            <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Options</div>
-            <label class="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.05] cursor-pointer select-none">
-              <span>Include Enums</span>
-              <input id="includeEnumsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-600 text-emerald-500 focus:ring-emerald-500/40" />
-            </label>
-            <label class="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/[0.05] cursor-pointer select-none">
-              <span>Include FFlags</span>
-              <input id="includeFlagsToggle" type="checkbox" checked class="rounded bg-zinc-900 border-zinc-600 text-emerald-500 focus:ring-emerald-500/40" />
-            </label>
-          </div>
-        </div>
-      </div>
+  <div class="tabs-row">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button id="tabOffsets" role="tab" aria-selected="true">Offsets</button><button id="tabFlags" role="tab" aria-selected="false">FFlags</button><button id="tabDiff" role="tab" aria-selected="false">What changed</button></div>
+    <div class="row" style="padding-bottom:.4rem">
+      <div class="pop-anchor"><button id="optionsBtn" class="btn ghost cut" aria-expanded="false" aria-haspopup="true" aria-controls="optionsMenu"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M10 18h4"/></svg>Options</button>
+        <div id="optionsMenu" class="popover hidden"><div class="pop-title">Data options</div>
+          <label class="pop-item"><span>Include Enums</span><input id="includeEnumsToggle" type="checkbox" checked class="check"/></label>
+          <label class="pop-item"><span>Include FFlags in Exports</span><input id="includeFlagsToggle" type="checkbox" checked class="check"/></label></div></div>
+      <button id="toggleApiPanelBtn" class="btn ghost cut" aria-expanded="false" aria-controls="apiPanel"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>Autoupdater API</button>
     </div>
-
-    <!-- Collapsible Autoupdater Endpoints & Snippets Panel -->
-    <section id="apiPanel" class="hidden glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 class="text-xs font-semibold text-zinc-100 uppercase tracking-wider">Autoupdater Endpoints &amp; Snippets</h2>
-          <p class="text-[11px] text-zinc-500 mt-0.5">Direct JSON endpoints always resolve relative to the current host.</p>
-        </div>
-        <div class="inline-flex p-0.5 rounded-lg bg-black/40 border border-white/[0.07] w-fit">
-          <button id="copyCsSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors bg-zinc-800 text-white">C#</button>
-          <button id="copyPySnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">Python</button>
-          <button id="copyCppSnippetBtn" class="snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">C++</button>
-        </div>
-      </div>
-
-      <div class="grid sm:grid-cols-3 gap-2.5 font-mono text-[11px]">
-        <button id="copyManifestUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
-          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>versions.json</span>
-          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
-        </button>
-        <button id="copyActiveUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
-          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>Active Offsets.json</span>
-          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
-        </button>
-        <button id="copyActiveFlagsUrlBtn" class="group text-left px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/[0.07] transition-colors flex items-center justify-between gap-2">
-          <span class="truncate text-zinc-300"><span class="text-emerald-400 mr-1.5">GET</span>Active FFlags.json</span>
-          <span class="text-[10px] text-zinc-500 group-hover:text-emerald-400 shrink-0">Copy</span>
-        </button>
-      </div>
-
-      <div class="relative rounded-xl bg-black/50 border border-white/[0.07] overflow-hidden">
-        <button id="copySnippetCodeBtn" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md text-[10px] font-medium bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 text-zinc-200 transition-colors">
-          Copy Code
-        </button>
-        <pre id="updaterSnippetBox" class="p-4 pr-24 font-mono text-[11px] leading-relaxed text-zinc-300 overflow-x-auto custom-scroll"></pre>
-      </div>
-    </section>
-
-    <!-- Offsets & FFlags Shared View -->
-    <section id="itemsView" class="space-y-4">
-      <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
-        <div class="overflow-x-auto custom-scroll max-h-[72vh]">
-          <table class="w-full text-left border-collapse">
-            <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
-              <tr class="text-[11px] uppercase tracking-wider text-zinc-400 select-none">
-                <th data-sort="category" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
-                  Category <span class="sort-indicator ml-1 text-zinc-600"></span>
-                </th>
-                <th data-sort="name" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
-                  Name <span class="sort-indicator ml-1 text-zinc-600"></span>
-                </th>
-                <th data-sort="type" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
-                  Type <span class="sort-indicator ml-1 text-zinc-600"></span>
-                </th>
-                <th id="valueColHeader" data-sort="value" class="sortable-th py-3 px-4 font-semibold cursor-pointer hover:text-zinc-200 transition-colors">
-                  Offset <span class="sort-indicator ml-1 text-zinc-600"></span>
-                </th>
-                <th class="py-3 px-4 font-semibold text-right">Quick Copy</th>
-              </tr>
-            </thead>
-            <tbody id="itemsTableBody" class="divide-y divide-white/[0.04] text-[13px]"></tbody>
-          </table>
-        </div>
-        <div id="emptyState" class="py-16 text-center text-sm text-zinc-500">
-          Loading version folders...
-        </div>
-        <div id="tablePager" class="hidden flex items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.06] bg-black/25 text-xs text-zinc-400">
-          <span id="pagerInfo" class="font-mono text-[11px]"></span>
-          <div class="flex items-center gap-2">
-            <button id="prevPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Prev</button>
-            <button id="nextPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Next</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Version Diff View -->
-    <section id="diffView" class="hidden space-y-4">
-      <div class="glass-panel rounded-2xl px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <span id="diffHeaderText" class="text-zinc-200 font-medium text-sm"></span>
-        <div id="diffSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
-      </div>
-
-      <div class="flex items-center justify-end">
-        <div id="diffStatusPills" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-          <button data-status="All" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">All</button>
-          <button data-status="Added" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Added</button>
-          <button data-status="Updated" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Updated</button>
-          <button data-status="Removed" class="diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200">Removed</button>
-        </div>
-      </div>
-
-      <div class="glass-panel rounded-2xl overflow-hidden shadow-xl shadow-black/40">
-        <div class="overflow-x-auto custom-scroll max-h-[72vh]">
-          <table class="w-full text-left border-collapse">
-            <thead class="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur-md border-b border-white/[0.07]">
-              <tr class="text-[11px] uppercase tracking-wider text-zinc-400">
-                <th class="py-3 px-4 font-semibold">Kind</th>
-                <th class="py-3 px-4 font-semibold">Status</th>
-                <th class="py-3 px-4 font-semibold">Category</th>
-                <th class="py-3 px-4 font-semibold">Name</th>
-                <th class="py-3 px-4 font-semibold">Previous</th>
-                <th class="py-3 px-4 font-semibold">Current</th>
-              </tr>
-            </thead>
-            <tbody id="diffTableBody" class="divide-y divide-white/[0.04] text-[13px]"></tbody>
-          </table>
-        </div>
-        <div id="diffEmptyState" class="hidden py-16 text-center text-sm text-zinc-500">
-          No differences found (or this is the oldest available version).
-        </div>
-        <div id="diffPager" class="hidden flex items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.06] bg-black/25 text-xs text-zinc-400">
-          <span id="diffPagerInfo" class="font-mono text-[11px]"></span>
-          <div class="flex items-center gap-2">
-            <button id="diffPrevPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Prev</button>
-            <button id="diffNextPageBtn" class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 disabled:opacity-35 transition-colors">Next</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Toast Notification -->
-  <div
-    id="toast"
-    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 glass-panel border-emerald-500/40 text-emerald-300 text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl shadow-black/70 flex items-center gap-2"
-  >
-    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
-    <span id="toastText">Copied to clipboard</span>
   </div>
 
-  <script>
-    const MANIFEST_URL = './versions.json';
-    const AUTO_REFRESH_MS = 60_000;
-    const PAGE_SIZE = 200;
+  <section id="apiPanel" class="card api hidden" aria-label="Autoupdater endpoints and snippets">
+    <div><h2>Autoupdater API</h2><p>These links always follow the build you’ve selected.</p></div>
+    <div class="endpoints">
+      <div class="ep"><span class="m">GET</span><span class="l">Version list</span><code id="urlManifest"></code><button id="copyManifestUrlBtn" class="btn cut">Copy</button></div>
+      <div class="ep"><span class="m">GET</span><span class="l">Offsets</span><code id="urlOffsets"></code><button id="copyActiveUrlBtn" class="btn cut">Copy</button></div>
+      <div class="ep"><span class="m">GET</span><span class="l">FFlags</span><code id="urlFlags"></code><button id="copyActiveFlagsUrlBtn" class="btn cut">Copy</button></div></div>
+    <div class="seg" role="tablist" aria-label="Snippet language">
+      <button class="snippet-tab" role="tab" data-lang="cs" aria-selected="true">C#</button><button class="snippet-tab" role="tab" data-lang="py" aria-selected="false">Python</button>
+      <button class="snippet-tab" role="tab" data-lang="ps" aria-selected="false">PowerShell</button><button class="snippet-tab" role="tab" data-lang="cpp" aria-selected="false">C++</button></div>
+    <div class="code"><button id="copySnippetCodeBtn" class="btn cut">Copy code</button><pre id="updaterSnippetBox" tabindex="0"></pre></div>
+  </section>
 
-    let versionsData = [];
-    let selectedVersionIndex = 0;
-    let activeTab = 'offsets';
-    let selectedDiffStatus = 'All';
-    let includeEnums = true;
-    let includeFlagsInExports = true;
-    let activeSnippetLang = 'cs';
-    let sortKey = 'category';
-    let sortDir = 'asc';
-    let currentPage = 0;
-    let diffPage = 0;
-    let toastTimer = null;
-    let refreshTimer = null;
-    let visibilityListenerAttached = false;
-    let lastManifestSignature = '';
+  <section id="itemsView" class="stack">
+    <div id="railSection" class="chips" aria-label="Categories"><div id="categoryRail" class="chips" style="padding:0"></div>
+      <select id="categorySelect" class="hidden" aria-hidden="true"><option value="">All categories</option></select></div>
+    <div id="filterSummary" class="filter-summary hidden" aria-live="polite"><span id="filterSummaryText"></span><button id="resetFiltersBtn" class="linkbtn">Reset filters</button></div>
+    <div class="card"><div class="scroll"><table class="stack-m"><thead><tr>
+      <th scope="col" data-sort="category" aria-sort="none"><button class="sortable-th" data-sort="category">Category <span class="arrow"></span></button></th>
+      <th scope="col" data-sort="name" aria-sort="none"><button class="sortable-th" data-sort="name">Name <span class="arrow"></span></button></th>
+      <th scope="col" data-sort="type" aria-sort="none"><button class="sortable-th" data-sort="type">Type <span class="arrow"></span></button></th>
+      <th scope="col" data-sort="value" aria-sort="none"><button id="valueColHeader" class="sortable-th" data-sort="value"><span id="valueColLabel">Offset</span> <span class="arrow"></span></button></th>
+      <th scope="col"><div class="th" style="justify-content:flex-end">Copy</div></th></tr></thead>
+      <tbody id="itemsTableBody"></tbody></table><div id="emptyState" class="empty">Loading versions…</div></div>
+      <div id="tablePager" class="pager hidden"><span id="pagerInfo" class="mono"></span><div class="row"><button id="prevPageBtn" class="btn cut">Previous</button><button id="nextPageBtn" class="btn cut">Next</button></div></div></div>
+  </section>
 
-    const versionSelect = document.getElementById('versionSelect');
-    const statusBadge = document.getElementById('statusBadge');
-    const lastUpdatedText = document.getElementById('lastUpdatedText');
-    const offsetCountBadge = document.getElementById('offsetCountBadge');
-    const mobileCountBadge = document.getElementById('mobileCountBadge');
-    const includeEnumsToggle = document.getElementById('includeEnumsToggle');
-    const includeFlagsToggle = document.getElementById('includeFlagsToggle');
-    const errorBanner = document.getElementById('errorBanner');
-    const errorText = document.getElementById('errorText');
-    const retryBtn = document.getElementById('retryBtn');
-    const valueColHeader = document.getElementById('valueColHeader');
-    const itemsTableBody = document.getElementById('itemsTableBody');
-    const emptyState = document.getElementById('emptyState');
-    const updaterSnippetBox = document.getElementById('updaterSnippetBox');
-    const apiPanel = document.getElementById('apiPanel');
-    const toggleApiPanelBtn = document.getElementById('toggleApiPanelBtn');
-    const exportMenuBtn = document.getElementById('exportMenuBtn');
-    const exportMenu = document.getElementById('exportMenu');
+  <section id="diffView" class="stack hidden">
+    <div class="card summary"><span id="diffHeaderText" class="disp" style="font-weight:700;font-size:1.15rem"></span><div id="diffSummaryBadges" class="row" style="font-size:.8rem"></div></div>
+    <div class="tabs-row" style="margin:0;border:0"><div style="flex:1 1 20rem;max-width:30rem" id="diffSearchWrap"><div class="search"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.3-4.3"/></svg><label for="diffSearchInput" class="sr-only">Search changes</label><input id="diffSearchInput" type="search" placeholder="Search changes" autocomplete="off"/><kbd>/</kbd></div></div>
+      <div id="diffStatusPills" class="seg" role="group" aria-label="Filter by status">
+        <button class="diff-pill" data-status="All" aria-pressed="true">All</button><button class="diff-pill" data-status="Added" aria-pressed="false">Added</button>
+        <button class="diff-pill" data-status="Updated" aria-pressed="false">Updated</button><button class="diff-pill" data-status="Removed" aria-pressed="false">Removed</button></div></div>
+    <div class="card"><div class="scroll"><table class="wide"><thead><tr>
+      <th scope="col"><div class="th">Kind</div></th><th scope="col"><div class="th">Status</div></th><th scope="col"><div class="th">Category</div></th>
+      <th scope="col"><div class="th">Name</div></th><th scope="col"><div class="th">Previous</div></th><th scope="col"><div class="th">Current</div></th></tr></thead>
+      <tbody id="diffTableBody"></tbody></table><div id="diffEmptyState" class="empty hidden">No differences found (or this is the oldest available version).</div></div>
+      <div id="diffPager" class="pager hidden"><span id="diffPagerInfo" class="mono"></span><div class="row"><button id="diffPrevPageBtn" class="btn cut">Previous</button><button id="diffNextPageBtn" class="btn cut">Next</button></div></div></div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"><span class="dot"></span><span id="toastText">Copied</span></div>
+<script>
+  const MANIFEST_URL = './versions.json';
+  const AUTO_REFRESH_MS = 60_000;
+  const PAGE_SIZE = 200;
+  const SEARCH_DEBOUNCE_MS = 150;
 
-    const tabOffsets = document.getElementById('tabOffsets');
-    const tabFlags = document.getElementById('tabFlags');
-    const tabDiff = document.getElementById('tabDiff');
-    const itemsView = document.getElementById('itemsView');
-    const diffView = document.getElementById('diffView');
-    const diffHeaderText = document.getElementById('diffHeaderText');
-    const diffSummaryBadges = document.getElementById('diffSummaryBadges');
-    const diffTableBody = document.getElementById('diffTableBody');
-    const diffEmptyState = document.getElementById('diffEmptyState');
+  let versionsData = [];
+  let selectedVersionIndex = 0;
+  let activeTab = 'offsets';
+  let selectedDiffStatus = 'All';
+  let includeEnums = true;
+  let includeFlagsInExports = true;
+  let activeSnippetLang = 'cs';
+  let sortKey = 'category';
+  let sortDir = 'asc';
+  let currentPage = 0;
+  let diffPage = 0;
+  let searchQuery = '';
+  let categoryFilter = '';
+  let diffQuery = '';
+  let toastTimer = null;
+  let refreshTimer = null;
+  let visibilityListenerAttached = false;
+  let lastManifestSignature = '';
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+  const $ = (id) => document.getElementById(id);
+  const versionSelect = $('versionSelect'), statusBadge = $('statusBadge'), lastUpdatedText = $('lastUpdatedText');
+  const countBadge = $('countBadge'), includeEnumsToggle = $('includeEnumsToggle'), includeFlagsToggle = $('includeFlagsToggle');
+  const errorBanner = $('errorBanner'), errorText = $('errorText'), retryBtn = $('retryBtn');
+  const valueColLabel = $('valueColLabel'), itemsTableBody = $('itemsTableBody'), emptyState = $('emptyState');
+  const updaterSnippetBox = $('updaterSnippetBox'), apiPanel = $('apiPanel'), toggleApiPanelBtn = $('toggleApiPanelBtn');
+  const exportMenuBtn = $('exportMenuBtn'), exportMenu = $('exportMenu'), optionsBtn = $('optionsBtn'), optionsMenu = $('optionsMenu');
+  const tabOffsets = $('tabOffsets'), tabFlags = $('tabFlags'), tabDiff = $('tabDiff');
+  const itemsView = $('itemsView'), diffView = $('diffView');
+  const diffHeaderText = $('diffHeaderText'), diffSummaryBadges = $('diffSummaryBadges'), diffTableBody = $('diffTableBody'), diffEmptyState = $('diffEmptyState');
+  const searchInput = $('searchInput'), categorySelect = $('categorySelect'), filterSummary = $('filterSummary'), filterSummaryText = $('filterSummaryText');
+  const diffSearchInput = $('diffSearchInput');
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toCppIdentifier(name, fallback = 'Item') {
+    const cleaned = String(name).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
+    return cleaned || fallback;
+  }
+
+  function toSafeRelativePath(filePath) {
+    return String(filePath).replace(/^\/+/, '').split('/').filter(Boolean).map((s) => encodeURIComponent(s)).join('/');
+  }
+
+  function getResolvedUrl(relPath) {
+    return new URL(relPath, window.location.href).toString();
+  }
+
+  function formatHex(val) {
+    if (typeof val === 'string') return val.trim();
+    if (typeof val === 'bigint') {
+      const unsigned = val < 0n ? BigInt.asUintN(64, val) : val;
+      return '0x' + unsigned.toString(16).toUpperCase();
     }
-
-    function toCppIdentifier(name, fallback = 'Item') {
-      const cleaned = String(name).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
-      return cleaned || fallback;
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      const bi = BigInt(Math.trunc(val));
+      const unsigned = bi < 0n ? BigInt.asUintN(64, bi) : bi;
+      return '0x' + unsigned.toString(16).toUpperCase();
     }
+    return String(val ?? '');
+  }
 
-    function toSafeRelativePath(filePath) {
-      return String(filePath)
-        .replace(/^\/+/, '')
-        .split('/')
-        .filter(Boolean)
-        .map((segment) => encodeURIComponent(segment))
-        .join('/');
+  function inferOffsetType(category, name) {
+    if (category === 'Functions') return 'address';
+    if (category === 'Enums') return 'enum';
+    if (
+      /(Id|Pointer|Workspace|Camera|Character|Player|Primitive|Parent|Occupant|PrimaryPart|World|RenderView|FakeDataModel|RealDataModel|ClassDescriptor|NameContainer|Atmosphere|Sky|LruHolder|CachedItem|Creator|DeviceD3D11|Head|Next|Function|RequireBypass|AllTypes)$/i.test(name) ||
+      /^Children(Start|End)$/i.test(name)
+    ) return 'uintptr_t';
+    return 'offset';
+  }
+
+  function inferFlagCategory(name) {
+    if (/^DFFlag/i.test(name)) return 'DFFlag';
+    if (/^FFlag/i.test(name)) return 'FFlag';
+    if (/^SFFlag/i.test(name)) return 'SFFlag';
+    if (/^FInt/i.test(name)) return 'FInt';
+    if (/^DFInt/i.test(name)) return 'DFInt';
+    if (/^FString/i.test(name)) return 'FString';
+    if (/^FlagRolloutTest/i.test(name)) return 'Rollout';
+    return 'General';
+  }
+
+  function inferFlagType(value) {
+    if (typeof value === 'boolean') return 'bool';
+    if (typeof value === 'number') return Number.isInteger(value) ? 'int' : 'double';
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (/^(true|false)$/i.test(trimmed)) return 'bool';
+      if (/^-?0x[0-9a-f]+$/i.test(trimmed)) return 'offset_hex';
+      if (/^-?\d+$/.test(trimmed)) return 'int';
     }
+    return typeof value;
+  }
 
-    function getResolvedUrl(relPath) {
-      return new URL(relPath, window.location.href).toString();
+  function formatFlagValue(value) {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value).trim();
+  }
+
+  function toCppFlagLiteral(value, type) {
+    if (type === 'offset_hex') return `uintptr_t{${value}}`;
+    if (type === 'bool') return String(value).toLowerCase() === 'true' ? 'true' : 'false';
+    if (type === 'int' || type === 'double') return String(value);
+    return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  }
+
+  async function fetchJsonStrict(url) {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+    const text = await res.text();
+    try { return JSON.parse(text); } catch { throw new Error(`Invalid JSON in ${url}`); }
+  }
+
+  async function fetchJsonOptional(relPath, cacheBust) {
+    try { return await fetchJsonStrict(`./${toSafeRelativePath(relPath)}?${cacheBust}`); } catch { return null; }
+  }
+
+  function isMetadataKey(key) {
+    return /^(metadata|meta|header|info|source|roblox_?version|dumper|dumper_?version|dumped_?(with|at)|total_?(offsets|flags)|version|updated)$/i.test(key);
+  }
+
+  function unwrapPayload(raw, preferredKeys) {
+    if (!raw || typeof raw !== 'object') return raw;
+    for (const key of preferredKeys) {
+      if (raw[key] && typeof raw[key] === 'object') return raw[key];
     }
+    const keys = Object.keys(raw).filter((k) => !isMetadataKey(k));
+    if (keys.length === 1 && raw[keys[0]] && typeof raw[keys[0]] === 'object') return raw[keys[0]];
+    return raw;
+  }
 
-    function formatHex(val) {
-      if (typeof val === 'string') return val.trim();
-      if (typeof val === 'bigint') {
-        const unsigned = val < 0n ? BigInt.asUintN(64, val) : val;
-        return '0x' + unsigned.toString(16).toUpperCase();
+  function normalizeOffsetsPayload(raw, fallbackVersion, fallbackUpdated) {
+    const meta = (raw && typeof raw.metadata === 'object' ? raw.metadata : raw) || {};
+    const version = meta['Roblox Version'] || meta.roblox_version || raw?.version || fallbackVersion;
+    const dumper = meta['Dumped With'] || meta.dumper;
+    const total = meta['Total Offsets'] || meta.total_offsets;
+    const updated = dumper ? `${dumper}${total ? ` (${total})` : ''}` : raw?.updated || fallbackUpdated;
+
+    const list = [];
+    const payload = unwrapPayload(raw, ['offsets', 'Offsets', 'data', 'Data']);
+
+    if (Array.isArray(payload)) {
+      for (const o of payload) {
+        if (!o || typeof o !== 'object') continue;
+        const cat = String(o.category ?? o.Category ?? o.group ?? 'General');
+        const name = String(o.name ?? o.Name ?? o.key ?? 'Unknown');
+        const val = o.value ?? o.Value ?? o.offset ?? o.Offset;
+        if (val === undefined) continue;
+        list.push({ category: cat, name, type: String(o.type ?? o.Type ?? inferOffsetType(cat, name)), value: formatHex(val) });
       }
-      if (typeof val === 'number' && Number.isFinite(val)) {
-        const bi = BigInt(Math.trunc(val));
-        const unsigned = bi < 0n ? BigInt.asUintN(64, bi) : bi;
-        return '0x' + unsigned.toString(16).toUpperCase();
-      }
-      return String(val ?? '');
-    }
-
-    function inferOffsetType(category, name) {
-      if (category === 'Functions') return 'address';
-      if (category === 'Enums') return 'enum';
-      if (
-        /(Id|Pointer|Workspace|Camera|Character|Player|Primitive|Parent|Occupant|PrimaryPart|World|RenderView|FakeDataModel|RealDataModel|ClassDescriptor|NameContainer|Atmosphere|Sky|LruHolder|CachedItem|Creator|DeviceD3D11|Head|Next|Function|RequireBypass|AllTypes)$/i.test(name) ||
-        /^Children(Start|End)$/i.test(name)
-      ) {
-        return 'uintptr_t';
-      }
-      return 'offset';
-    }
-
-    function inferFlagCategory(name) {
-      if (/^DFFlag/i.test(name)) return 'DFFlag';
-      if (/^FFlag/i.test(name)) return 'FFlag';
-      if (/^SFFlag/i.test(name)) return 'SFFlag';
-      if (/^FInt/i.test(name)) return 'FInt';
-      if (/^DFInt/i.test(name)) return 'DFInt';
-      if (/^FString/i.test(name)) return 'FString';
-      if (/^FlagRolloutTest/i.test(name)) return 'Rollout';
-      return 'General';
-    }
-
-    function inferFlagType(value) {
-      if (typeof value === 'boolean') return 'bool';
-      if (typeof value === 'number') return Number.isInteger(value) ? 'int' : 'double';
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (/^(true|false)$/i.test(trimmed)) return 'bool';
-        if (/^-?0x[0-9a-f]+$/i.test(trimmed)) return 'offset_hex';
-        if (/^-?\d+$/.test(trimmed)) return 'int';
-      }
-      return typeof value;
-    }
-
-    function formatFlagValue(value) {
-      if (value === null || value === undefined) return '';
-      if (typeof value === 'object') return JSON.stringify(value);
-      return String(value).trim();
-    }
-
-    function toCppFlagLiteral(value, type) {
-      if (type === 'offset_hex') return `uintptr_t{${value}}`;
-      if (type === 'bool') return String(value).toLowerCase() === 'true' ? 'true' : 'false';
-      if (type === 'int' || type === 'double') return String(value);
-      return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-    }
-
-    async function fetchJsonStrict(url) {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
-      const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch {
-        throw new Error(`Invalid JSON in ${url}`);
-      }
-    }
-
-    async function fetchJsonOptional(relPath, cacheBust) {
-      try {
-        return await fetchJsonStrict(`./${toSafeRelativePath(relPath)}?${cacheBust}`);
-      } catch {
-        return null;
-      }
-    }
-
-    function isMetadataKey(key) {
-      return /^(metadata|meta|header|info|source|roblox_?version|dumper|dumper_?version|dumped_?(with|at)|total_?(offsets|flags)|version|updated)$/i.test(key);
-    }
-
-    function unwrapPayload(raw, preferredKeys) {
-      if (!raw || typeof raw !== 'object') return raw;
-      for (const key of preferredKeys) {
-        if (raw[key] && typeof raw[key] === 'object') return raw[key];
-      }
-      const keys = Object.keys(raw).filter((k) => !isMetadataKey(k));
-      if (keys.length === 1 && raw[keys[0]] && typeof raw[keys[0]] === 'object') {
-        return raw[keys[0]];
-      }
-      return raw;
-    }
-
-    function normalizeOffsetsPayload(raw, fallbackVersion, fallbackUpdated) {
-      const meta = (raw && typeof raw.metadata === 'object' ? raw.metadata : raw) || {};
-      const version = meta['Roblox Version'] || meta.roblox_version || raw?.version || fallbackVersion;
-      const dumper = meta['Dumped With'] || meta.dumper;
-      const total = meta['Total Offsets'] || meta.total_offsets;
-      const updated = dumper
-        ? `${dumper}${total ? ` (${total})` : ''}`
-        : raw?.updated || fallbackUpdated;
-
-      const list = [];
-      const payload = unwrapPayload(raw, ['offsets', 'Offsets', 'data', 'Data']);
-
-      if (Array.isArray(payload)) {
-        for (const o of payload) {
-          if (!o || typeof o !== 'object') continue;
-          const cat = String(o.category ?? o.Category ?? o.group ?? 'General');
-          const name = String(o.name ?? o.Name ?? o.key ?? 'Unknown');
-          const val = o.value ?? o.Value ?? o.offset ?? o.Offset;
-          if (val === undefined) continue;
-          list.push({
-            category: cat,
-            name,
-            type: String(o.type ?? o.Type ?? inferOffsetType(cat, name)),
-            value: formatHex(val),
-          });
-        }
-      } else if (payload && typeof payload === 'object') {
-        for (const [categoryOrName, entries] of Object.entries(payload)) {
-          if (isMetadataKey(categoryOrName)) continue;
-          if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
-            for (const [name, val] of Object.entries(entries)) {
-              if (val && typeof val === 'object') continue;
-              list.push({
-                category: categoryOrName,
-                name,
-                type: inferOffsetType(categoryOrName, name),
-                value: formatHex(val),
-              });
-            }
-          } else if (entries !== undefined && !Array.isArray(entries)) {
-            list.push({
-              category: 'General',
-              name: categoryOrName,
-              type: inferOffsetType('General', categoryOrName),
-              value: formatHex(entries),
-            });
-          }
-        }
-      }
-
-      const enumsObj = raw?.enums || raw?.Enums;
-      if (enumsObj && typeof enumsObj === 'object') {
-        for (const [enumName, entries] of Object.entries(enumsObj)) {
-          if (!entries || typeof entries !== 'object') continue;
+    } else if (payload && typeof payload === 'object') {
+      for (const [categoryOrName, entries] of Object.entries(payload)) {
+        if (isMetadataKey(categoryOrName)) continue;
+        if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
           for (const [name, val] of Object.entries(entries)) {
-            list.push({
-              category: 'Enums',
-              name: `${enumName}.${name}`,
-              type: 'enum',
-              value: formatHex(val),
-            });
+            if (val && typeof val === 'object') continue;
+            list.push({ category: categoryOrName, name, type: inferOffsetType(categoryOrName, name), value: formatHex(val) });
           }
+        } else if (entries !== undefined && !Array.isArray(entries)) {
+          list.push({ category: 'General', name: categoryOrName, type: inferOffsetType('General', categoryOrName), value: formatHex(entries) });
         }
       }
-
-      return { version, updated, offsets: list };
     }
 
-    function normalizeFlagsPayload(raw) {
-      if (!raw) return [];
-      const list = [];
-      const payload = unwrapPayload(raw, ['fflags', 'FFlags', 'flags', 'Flags', 'FFlagOffsets', 'data', 'Data']);
-
-      if (Array.isArray(payload)) {
-        for (const f of payload) {
-          if (!f || typeof f !== 'object') continue;
-          const name = String(f.name ?? f.Name ?? f.key ?? 'Unknown');
-          const val = f.value ?? f.Value ?? f.defaultValue;
-          if (val === undefined) continue;
-          const formatted = formatFlagValue(val);
-          list.push({
-            category: String(f.category ?? f.Category ?? inferFlagCategory(name)),
-            name,
-            type: String(f.type ?? f.Type ?? inferFlagType(val)),
-            value: formatted,
-          });
-        }
-        return list;
-      }
-
-      if (payload && typeof payload === 'object') {
-        for (const [categoryOrName, val] of Object.entries(payload)) {
-          if (isMetadataKey(categoryOrName)) continue;
-          if (val && typeof val === 'object' && !Array.isArray(val)) {
-            if ('Value' in val || 'value' in val) {
-              const innerVal = 'Value' in val ? val.Value : val.value;
-              list.push({
-                category: val.category ?? val.Category ?? inferFlagCategory(categoryOrName),
-                name: categoryOrName,
-                type: val.type ?? val.Type ?? inferFlagType(innerVal),
-                value: formatFlagValue(innerVal),
-              });
-            } else {
-              for (const [name, innerVal] of Object.entries(val)) {
-                list.push({
-                  category: categoryOrName,
-                  name,
-                  type: inferFlagType(innerVal),
-                  value: formatFlagValue(innerVal),
-                });
-              }
-            }
-          } else {
-            list.push({
-              category: inferFlagCategory(categoryOrName),
-              name: categoryOrName,
-              type: inferFlagType(val),
-              value: formatFlagValue(val),
-            });
-          }
+    const enumsObj = raw?.enums || raw?.Enums;
+    if (enumsObj && typeof enumsObj === 'object') {
+      for (const [enumName, entries] of Object.entries(enumsObj)) {
+        if (!entries || typeof entries !== 'object') continue;
+        for (const [name, val] of Object.entries(entries)) {
+          list.push({ category: 'Enums', name: `${enumName}.${name}`, type: 'enum', value: formatHex(val) });
         }
       }
+    }
 
+    return { version, updated, offsets: list };
+  }
+
+  function normalizeFlagsPayload(raw) {
+    if (!raw) return [];
+    const list = [];
+    const payload = unwrapPayload(raw, ['fflags', 'FFlags', 'flags', 'Flags', 'FFlagOffsets', 'data', 'Data']);
+
+    if (Array.isArray(payload)) {
+      for (const f of payload) {
+        if (!f || typeof f !== 'object') continue;
+        const name = String(f.name ?? f.Name ?? f.key ?? 'Unknown');
+        const val = f.value ?? f.Value ?? f.defaultValue;
+        if (val === undefined) continue;
+        list.push({
+          category: String(f.category ?? f.Category ?? inferFlagCategory(name)),
+          name,
+          type: String(f.type ?? f.Type ?? inferFlagType(val)),
+          value: formatFlagValue(val),
+        });
+      }
       return list;
     }
 
-    function resolveEntryPaths(entry) {
-      if (typeof entry === 'string') {
-        const cleaned = entry.replace(/^\/+/, '');
-        if (/\.json$/i.test(cleaned)) {
-          const parts = cleaned.split('/').filter(Boolean);
-          const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
-          return {
-            folder,
-            offsetsPath: cleaned,
-            flagsPath: folder ? `${folder}/FFlags.json` : 'FFlags.json',
-          };
-        }
-        return {
-          folder: cleaned,
-          offsetsPath: `${cleaned}/Offsets.json`,
-          flagsPath: `${cleaned}/FFlags.json`,
-        };
-      }
-
-      const folder = String(entry.folder ?? entry.dir ?? '').replace(/^\/+|\/+$/g, '');
-      const offsetsFile = String(entry.offsets ?? entry.file ?? 'Offsets.json').replace(/^\/+/, '');
-      const flagsFile = String(entry.flags ?? entry.fflags ?? 'FFlags.json').replace(/^\/+/, '');
-
-      return {
-        folder,
-        offsetsPath: folder && !offsetsFile.includes('/') ? `${folder}/${offsetsFile}` : offsetsFile,
-        flagsPath: folder && !flagsFile.includes('/') ? `${folder}/${flagsFile}` : flagsFile,
-      };
-    }
-
-    async function loadData({ silent = false } = {}) {
-      if (!silent) {
-        errorBanner.classList.add('hidden');
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0';
-        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
-      }
-
-      try {
-        const cacheBust = `t=${Date.now()}`;
-        const entries = await fetchJsonStrict(`${MANIFEST_URL}?${cacheBust}`);
-        if (!Array.isArray(entries) || !entries.length) {
-          throw new Error('versions.json must be a non-empty array of version folder entries.');
-        }
-
-        const signature = JSON.stringify(entries);
-        if (silent && signature === lastManifestSignature && versionsData.length) {
-          return;
-        }
-
-        const loaded = await Promise.all(
-          entries.map(async (entry) => {
-            const isObj = typeof entry === 'object' && entry !== null;
-            const paths = resolveEntryPaths(entry);
-            const fallbackVersion = paths.folder || paths.offsetsPath.replace(/\.json$/i, '');
-
-            const offsetsJson = await fetchJsonStrict(`./${toSafeRelativePath(paths.offsetsPath)}?${cacheBust}`);
-            const flagsJson = await fetchJsonOptional(paths.flagsPath, cacheBust);
-
-            const normalizedOffsets = normalizeOffsetsPayload(offsetsJson, fallbackVersion, paths.offsetsPath);
-            const normalizedFlags = normalizeFlagsPayload(flagsJson);
-
-            const flagsMeta = flagsJson && typeof flagsJson.metadata === 'object' ? flagsJson.metadata : {};
-            const version = isObj && entry.version
-              ? String(entry.version)
-              : (normalizedOffsets.version || flagsMeta.roblox_version || fallbackVersion);
-
-            const updatedParts = [normalizedOffsets.updated];
-            if (normalizedFlags.length) updatedParts.push(`${normalizedFlags.length} flags`);
-
-            return {
-              version,
-              updated: updatedParts.join(' · '),
-              folder: paths.folder,
-              offsetsPath: paths.offsetsPath,
-              flagsPath: paths.flagsPath,
-              offsets: normalizedOffsets.offsets,
-              flags: normalizedFlags,
-            };
-          })
-        );
-
-        const previousSelectedVersion = versionsData[selectedVersionIndex]?.version;
-        const previousTopVersion = versionsData[0]?.version;
-        versionsData = loaded;
-        lastManifestSignature = signature;
-
-        versionSelect.innerHTML = '';
-        versionsData.forEach((v, idx) => {
-          const opt = document.createElement('option');
-          opt.value = idx;
-          opt.textContent = idx === 0 ? `${v.version} (latest)` : v.version;
-          versionSelect.appendChild(opt);
-        });
-        versionSelect.disabled = false;
-
-        const preservedIdx = previousSelectedVersion
-          ? versionsData.findIndex((v) => v.version === previousSelectedVersion)
-          : -1;
-        selectedVersionIndex = preservedIdx >= 0 ? preservedIdx : 0;
-        versionSelect.value = String(selectedVersionIndex);
-
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0';
-        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live`;
-        emptyState.textContent = 'No entries available for this version.';
-        renderAll();
-
-        if (silent && previousTopVersion && previousTopVersion !== versionsData[0].version) {
-          showToast(`Updated to ${versionsData[0].version}`);
-        }
-      } catch (err) {
-        if (silent) return;
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20 shrink-0';
-        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
-        lastUpdatedText.textContent = 'Failed to load data';
-        errorText.textContent = `Could not load version data: ${err.message}`;
-        errorBanner.classList.remove('hidden');
-        emptyState.textContent = 'Unable to load version folders. Check versions.json, Offsets.json, and FFlags.json.';
-        emptyState.classList.remove('hidden');
-      }
-    }
-
-    function startAutoRefresh() {
-      clearInterval(refreshTimer);
-      if (!AUTO_REFRESH_MS) return;
-
-      refreshTimer = setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          loadData({ silent: true });
-        }
-      }, AUTO_REFRESH_MS);
-
-      if (!visibilityListenerAttached) {
-        visibilityListenerAttached = true;
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            loadData({ silent: true });
+    if (payload && typeof payload === 'object') {
+      for (const [categoryOrName, val] of Object.entries(payload)) {
+        if (isMetadataKey(categoryOrName)) continue;
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          if ('Value' in val || 'value' in val) {
+            const innerVal = 'Value' in val ? val.Value : val.value;
+            list.push({
+              category: val.category ?? val.Category ?? inferFlagCategory(categoryOrName),
+              name: categoryOrName,
+              type: val.type ?? val.Type ?? inferFlagType(innerVal),
+              value: formatFlagValue(innerVal),
+            });
+          } else {
+            for (const [name, innerVal] of Object.entries(val)) {
+              list.push({ category: categoryOrName, name, type: inferFlagType(innerVal), value: formatFlagValue(innerVal) });
+            }
           }
-        });
+        } else {
+          list.push({ category: inferFlagCategory(categoryOrName), name: categoryOrName, type: inferFlagType(val), value: formatFlagValue(val) });
+        }
       }
     }
+    return list;
+  }
 
-    function getCurrentVersion() {
-      return versionsData[selectedVersionIndex] || null;
+  function resolveEntryPaths(entry) {
+    if (typeof entry === 'string') {
+      const cleaned = entry.replace(/^\/+/, '');
+      if (/\.json$/i.test(cleaned)) {
+        const parts = cleaned.split('/').filter(Boolean);
+        const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
+        return { folder, offsetsPath: cleaned, flagsPath: folder ? `${folder}/FFlags.json` : 'FFlags.json' };
+      }
+      return { folder: cleaned, offsetsPath: `${cleaned}/Offsets.json`, flagsPath: `${cleaned}/FFlags.json` };
+    }
+    const folder = String(entry.folder ?? entry.dir ?? '').replace(/^\/+|\/+$/g, '');
+    const offsetsFile = String(entry.offsets ?? entry.file ?? 'Offsets.json').replace(/^\/+/, '');
+    const flagsFile = String(entry.flags ?? entry.fflags ?? 'FFlags.json').replace(/^\/+/, '');
+    return {
+      folder,
+      offsetsPath: folder && !offsetsFile.includes('/') ? `${folder}/${offsetsFile}` : offsetsFile,
+      flagsPath: folder && !flagsFile.includes('/') ? `${folder}/${flagsFile}` : flagsFile,
+    };
+  }
+
+  function setStatus(kind, label) {
+    statusBadge.className = kind === 'err' ? 'badge err' : 'badge';
+    statusBadge.innerHTML = `<span class="dot"></span>${label}`;
+  }
+
+  async function loadData({ silent = false } = {}) {
+    if (!silent) {
+      errorBanner.classList.add('hidden');
+      setStatus('ok', 'Loading…');
     }
 
-    function getActiveOffsets(versionObj = getCurrentVersion()) {
-      if (!versionObj) return [];
-      return includeEnums
-        ? versionObj.offsets
-        : versionObj.offsets.filter((o) => o.category !== 'Enums');
+    try {
+      const cacheBust = `t=${Date.now()}`;
+      const entries = await fetchJsonStrict(`${MANIFEST_URL}?${cacheBust}`);
+      if (!Array.isArray(entries) || !entries.length) {
+        throw new Error('versions.json must be a non-empty array of version folder entries.');
+      }
+
+      const signature = JSON.stringify(entries);
+      if (silent && signature === lastManifestSignature && versionsData.length) return;
+
+      const loaded = await Promise.all(
+        entries.map(async (entry) => {
+          const isObj = typeof entry === 'object' && entry !== null;
+          const paths = resolveEntryPaths(entry);
+          const fallbackVersion = paths.folder || paths.offsetsPath.replace(/\.json$/i, '');
+
+          const offsetsJson = await fetchJsonStrict(`./${toSafeRelativePath(paths.offsetsPath)}?${cacheBust}`);
+          const flagsJson = await fetchJsonOptional(paths.flagsPath, cacheBust);
+
+          const normalizedOffsets = normalizeOffsetsPayload(offsetsJson, fallbackVersion, paths.offsetsPath);
+          const normalizedFlags = normalizeFlagsPayload(flagsJson);
+
+          const flagsMeta = flagsJson && typeof flagsJson.metadata === 'object' ? flagsJson.metadata : {};
+          const version = isObj && entry.version
+            ? String(entry.version)
+            : (normalizedOffsets.version || flagsMeta.roblox_version || fallbackVersion);
+
+          const updatedParts = [normalizedOffsets.updated];
+          if (normalizedFlags.length) updatedParts.push(`${normalizedFlags.length} flags`);
+
+          return {
+            version,
+            updated: updatedParts.join(' · '),
+            folder: paths.folder,
+            offsetsPath: paths.offsetsPath,
+            flagsPath: paths.flagsPath,
+            offsets: normalizedOffsets.offsets,
+            flags: normalizedFlags,
+          };
+        })
+      );
+
+      const previousSelectedVersion = versionsData[selectedVersionIndex]?.version;
+      const previousTopVersion = versionsData[0]?.version;
+      versionsData = loaded;
+      lastManifestSignature = signature;
+
+      versionSelect.innerHTML = '';
+      versionsData.forEach((v, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = idx === 0 ? `${v.version} (latest)` : v.version;
+        versionSelect.appendChild(opt);
+      });
+      versionSelect.disabled = false;
+
+      const preservedIdx = previousSelectedVersion ? versionsData.findIndex((v) => v.version === previousSelectedVersion) : -1;
+      selectedVersionIndex = preservedIdx >= 0 ? preservedIdx : 0;
+      versionSelect.value = String(selectedVersionIndex);
+
+      setStatus('ok', 'Live');
+      emptyState.textContent = 'No entries available for this version.';
+      renderAll();
+
+      if (silent && previousTopVersion && previousTopVersion !== versionsData[0].version) {
+        showToast(`Updated to ${versionsData[0].version}`);
+      }
+    } catch (err) {
+      if (silent) return;
+      setStatus('err', 'Offline');
+      lastUpdatedText.textContent = 'Failed to load data';
+      errorText.textContent = `Could not load version data: ${err.message}`;
+      errorBanner.classList.remove('hidden');
+      emptyState.textContent = 'Unable to load version folders. Check versions.json, Offsets.json, and FFlags.json.';
+      emptyState.classList.remove('hidden');
     }
+  }
 
-    function getActiveFlags(versionObj = getCurrentVersion()) {
-      return versionObj ? versionObj.flags : [];
+  function startAutoRefresh() {
+    clearInterval(refreshTimer);
+    if (!AUTO_REFRESH_MS) return;
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData({ silent: true });
+    }, AUTO_REFRESH_MS);
+
+    if (!visibilityListenerAttached) {
+      visibilityListenerAttached = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') loadData({ silent: true });
+      });
     }
+  }
 
-    function getUpdaterSnippet(lang = activeSnippetLang) {
-      const manifestUrl = getResolvedUrl('./versions.json');
-      const baseUrl = getResolvedUrl('./');
+  function getCurrentVersion() { return versionsData[selectedVersionIndex] || null; }
+  function getActiveOffsets(v = getCurrentVersion()) {
+    if (!v) return [];
+    return includeEnums ? v.offsets : v.offsets.filter((o) => o.category !== 'Enums');
+  }
+  function getActiveFlags(v = getCurrentVersion()) { return v ? v.flags : []; }
+  function getTabEntries(v = getCurrentVersion()) {
+    if (!v) return [];
+    return activeTab === 'flags' ? getActiveFlags(v) : getActiveOffsets(v);
+  }
 
-      if (lang === 'py') {
-        return `import urllib.request, json
+  function debounce(fn, ms) {
+    let t;
+    return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  }
+
+  function matchesQuery(item, q) {
+    if (!q) return true;
+    const hay = Object.values(item).map((x) => String(x ?? '')).join('\u0001').toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every((t) => hay.includes(t));
+  }
+
+  function getUpdaterSnippet(lang = activeSnippetLang) {
+    const manifestUrl = getResolvedUrl('./versions.json');
+    const baseUrl = getResolvedUrl('./');
+
+    if (lang === 'py') {
+      return `import urllib.request, json
 versions = json.loads(urllib.request.urlopen("${manifestUrl}").read())
 entry = versions[0]
 folder = entry["folder"] if isinstance(entry, dict) else entry
 offsets = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/Offsets.json").read())
 flags = json.loads(urllib.request.urlopen("${baseUrl}" + folder.replace(" ", "%20") + "/FFlags.json").read())`;
-      }
-      if (lang === 'cpp') {
-        return `// Requires libcurl + nlohmann/json (or WinHTTP)
+    }
+    if (lang === 'ps') {
+      return `$versions = Invoke-RestMethod -Uri "${manifestUrl}"
+$entry  = $versions[0]
+$folder = if ($entry -is [string]) { $entry } else { $entry.folder }
+$base   = "${baseUrl}" + ($folder -replace ' ', '%20')
+$offsets = Invoke-RestMethod -Uri "$base/Offsets.json"
+$flags   = Invoke-RestMethod -Uri "$base/FFlags.json"`;
+    }
+    if (lang === 'cpp') {
+      return `// Requires libcurl + nlohmann/json (or WinHTTP)
 // 1. GET ${manifestUrl} -> parse versions[0] folder/entry
 // 2. GET ${baseUrl}<folder>/Offsets.json
 // 3. GET ${baseUrl}<folder>/FFlags.json
 // Or include the exported offsets-<version>.hpp header directly.`;
-      }
-      return `using System.Text.Json;
+    }
+    return `using System.Text.Json;
 using var http = new HttpClient();
 var versions = JsonDocument.Parse(await http.GetStringAsync("${manifestUrl}")).RootElement;
 var folder = versions[0].ValueKind == JsonValueKind.String ? versions[0].GetString()! : versions[0].GetProperty("folder").GetString()!;
 var offsetsJson = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(folder) + "/Offsets.json");
 var flagsJson   = await http.GetStringAsync("${baseUrl}" + Uri.EscapeUriString(folder) + "/FFlags.json");`;
+  }
+
+  function flashCopyBtn(btn, doneText = '✓') {
+    if (btn._orig === undefined) btn._orig = btn.textContent;
+    btn.textContent = doneText;
+    btn.classList.add('done');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn._orig; btn.classList.remove('done'); btn._orig = undefined; }, 1000);
+  }
+
+  function closePopovers() {
+    [[exportMenu, exportMenuBtn], [optionsMenu, optionsBtn]].forEach(([m, b]) => {
+      m.classList.add('hidden');
+      b.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function togglePopover(menu, btn) {
+    const willOpen = menu.classList.contains('hidden');
+    closePopovers();
+    if (willOpen) {
+      menu.classList.remove('hidden');
+      btn.setAttribute('aria-expanded', 'true');
     }
+  }
 
-    function flashCopyBtn(btn, doneText = '✓') {
-      const original = btn.textContent;
-      btn.textContent = doneText;
-      btn.classList.add('text-emerald-300', 'border-emerald-500/40');
-      setTimeout(() => {
-        btn.textContent = original;
-        btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
-      }, 900);
-    }
+  function applyTheme(theme, persist) {
+    document.documentElement.dataset.theme = theme;
+    const btn = $('themeBtn');
+    btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    $('themeIcon').innerHTML = theme === 'dark'
+      ? '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+    if (persist) { try { localStorage.setItem('oh-theme', theme); } catch {} }
+  }
 
-    function initListeners() {
-      retryBtn.addEventListener('click', () => loadData());
+  function setSnippetLang(lang) {
+    activeSnippetLang = lang;
+    updaterSnippetBox.textContent = getUpdaterSnippet(lang);
+    document.querySelectorAll('.snippet-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.lang === lang)));
+  }
 
-      versionSelect.addEventListener('change', (e) => {
-        selectedVersionIndex = Number(e.target.value);
-        renderAll();
+  function initListeners() {
+    retryBtn.addEventListener('click', () => loadData());
+
+    versionSelect.addEventListener('change', (e) => {
+      selectedVersionIndex = Number(e.target.value);
+      currentPage = 0; diffPage = 0;
+      renderAll();
+    });
+
+    includeEnumsToggle.addEventListener('change', (e) => { includeEnums = e.target.checked; currentPage = 0; renderAll(); });
+    includeFlagsToggle.addEventListener('change', (e) => { includeFlagsInExports = e.target.checked; renderDiff(); });
+
+    $('themeBtn').addEventListener('click', () => {
+      applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePopovers();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.pop-anchor')) closePopovers();
+    });
+
+    exportMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePopover(exportMenu, exportMenuBtn); });
+    optionsBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePopover(optionsMenu, optionsBtn); });
+
+    searchInput.addEventListener('input', debounce((e) => { searchQuery = e.target.value.trim(); currentPage = 0; renderTable(); }, SEARCH_DEBOUNCE_MS));
+    categorySelect.addEventListener('change', (e) => { categoryFilter = e.target.value; currentPage = 0; renderTable(); });
+    $('resetFiltersBtn').addEventListener('click', resetFilters);
+    diffSearchInput.addEventListener('input', debounce((e) => { diffQuery = e.target.value.trim(); diffPage = 0; renderDiff(); }, SEARCH_DEBOUNCE_MS));
+
+    document.querySelectorAll('.sortable-th').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        else { sortKey = key; sortDir = 'asc'; }
+        currentPage = 0;
+        renderTable();
       });
+    });
 
-      includeEnumsToggle.addEventListener('change', (e) => {
-        includeEnums = e.target.checked;
-        renderAll();
-      });
-
-      includeFlagsToggle.addEventListener('change', (e) => {
-        includeFlagsInExports = e.target.checked;
+    document.querySelectorAll('.diff-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        selectedDiffStatus = pill.dataset.status;
+        diffPage = 0;
+        document.querySelectorAll('.diff-pill').forEach((p) => p.setAttribute('aria-pressed', String(p === pill)));
         renderDiff();
       });
+    });
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          exportMenu.classList.add('hidden');
-          exportMenuBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
+    toggleApiPanelBtn.addEventListener('click', () => {
+      const willOpen = apiPanel.classList.contains('hidden');
+      apiPanel.classList.toggle('hidden', !willOpen);
+      toggleApiPanelBtn.setAttribute('aria-expanded', String(willOpen));
+    });
 
-      document.querySelectorAll('.sortable-th').forEach((th) => {
-        th.addEventListener('click', () => {
-          const key = th.dataset.sort;
-          if (sortKey === key) {
-            sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-          } else {
-            sortKey = key;
-            sortDir = 'asc';
-          }
-          currentPage = 0;
-          renderTable();
-        });
-      });
+    tabOffsets.addEventListener('click', () => switchTab('offsets'));
+    tabFlags.addEventListener('click', () => switchTab('flags'));
+    tabDiff.addEventListener('click', () => switchTab('diff'));
 
-      document.querySelectorAll('.diff-pill').forEach((pill) => {
-        pill.addEventListener('click', () => {
-          selectedDiffStatus = pill.dataset.status;
-          diffPage = 0;
-          document.querySelectorAll('.diff-pill').forEach((p) => {
-            const active = p === pill;
-            p.className = active
-              ? 'diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-              : 'diff-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] text-zinc-400 border border-white/[0.08] hover:text-zinc-200';
-          });
-          renderDiff();
-        });
-      });
+    $('copyHppBtn').addEventListener('click', () => { copyExport('hpp'); closePopovers(); });
+    $('copyJsonBtn').addEventListener('click', () => { copyExport('json'); closePopovers(); });
+    $('copyLuaBtn').addEventListener('click', () => { copyExport('lua'); closePopovers(); });
+    $('downloadHppBtn').addEventListener('click', () => { downloadHpp(); closePopovers(); });
+    $('downloadJsonBtn').addEventListener('click', () => { downloadJson(); closePopovers(); });
 
-      toggleApiPanelBtn.addEventListener('click', () => {
-        const willOpen = apiPanel.classList.contains('hidden');
-        apiPanel.classList.toggle('hidden', !willOpen);
-        toggleApiPanelBtn.setAttribute('aria-expanded', String(willOpen));
-      });
+    $('copyManifestUrlBtn').addEventListener('click', (e) => {
+      copyToClipboard(getResolvedUrl('./versions.json'), 'Copied versions.json URL'); flashCopyBtn(e.currentTarget, 'Copied');
+    });
+    $('copyActiveUrlBtn').addEventListener('click', (e) => {
+      const c = getCurrentVersion(); if (!c?.offsetsPath) return;
+      copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(c.offsetsPath)}`), 'Copied active Offsets.json URL'); flashCopyBtn(e.currentTarget, 'Copied');
+    });
+    $('copyActiveFlagsUrlBtn').addEventListener('click', (e) => {
+      const c = getCurrentVersion(); if (!c?.flagsPath) return;
+      copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(c.flagsPath)}`), 'Copied active FFlags.json URL'); flashCopyBtn(e.currentTarget, 'Copied');
+    });
 
-      exportMenuBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const willOpen = exportMenu.classList.contains('hidden');
-        exportMenu.classList.toggle('hidden', !willOpen);
-        exportMenuBtn.setAttribute('aria-expanded', String(willOpen));
-      });
+    document.querySelectorAll('.snippet-tab').forEach((b) => b.addEventListener('click', () => setSnippetLang(b.dataset.lang)));
+    $('copySnippetCodeBtn').addEventListener('click', (e) => {
+      copyToClipboard(updaterSnippetBox.textContent, `Copied ${activeSnippetLang === 'ps' ? 'PowerShell' : activeSnippetLang.toUpperCase()} snippet`);
+      flashCopyBtn(e.currentTarget, 'Copied');
+    });
+  }
 
-      document.addEventListener('click', (e) => {
-        if (!exportMenu.contains(e.target) && !exportMenuBtn.contains(e.target)) {
-          exportMenu.classList.add('hidden');
-          exportMenuBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
+  function resetFilters() {
+    searchQuery = ''; categoryFilter = ''; currentPage = 0;
+    searchInput.value = ''; categorySelect.value = '';
+    renderTable();
+  }
 
-      tabOffsets.addEventListener('click', () => switchTab('offsets'));
-      tabFlags.addEventListener('click', () => switchTab('flags'));
-      tabDiff.addEventListener('click', () => switchTab('diff'));
+  function switchTab(tab) {
+    activeTab = tab;
+    currentPage = 0; diffPage = 0;
+    categoryFilter = '';
+    const isDiff = tab === 'diff';
+    itemsView.classList.toggle('hidden', isDiff);
+    $('railSection').classList.toggle('hidden', isDiff);
+    $('heroSearch').classList.toggle('hidden', isDiff);
+    diffView.classList.toggle('hidden', !isDiff);
+    [[tabOffsets, 'offsets'], [tabFlags, 'flags'], [tabDiff, 'diff']].forEach(([el, t]) => el.setAttribute('aria-selected', String(tab === t)));
+    valueColLabel.textContent = tab === 'flags' ? 'Flag value' : 'Offset';
+    if (isDiff) renderDiff(); else renderTable();
+  }
 
-      document.getElementById('copyHppBtn').addEventListener('click', () => { copyExport('hpp'); exportMenu.classList.add('hidden'); });
-      document.getElementById('copyJsonBtn').addEventListener('click', () => { copyExport('json'); exportMenu.classList.add('hidden'); });
-      document.getElementById('copyLuaBtn').addEventListener('click', () => { copyExport('lua'); exportMenu.classList.add('hidden'); });
-      document.getElementById('downloadHppBtn').addEventListener('click', () => { downloadHpp(); exportMenu.classList.add('hidden'); });
-      document.getElementById('downloadJsonBtn').addEventListener('click', () => { downloadJson(); exportMenu.classList.add('hidden'); });
+  function renderAll() {
+    const current = getCurrentVersion();
+    if (!current) return;
+    lastUpdatedText.textContent = `Updated ${current.updated}`;
+    countBadge.textContent = `${getActiveOffsets(current).length} offsets · ${getActiveFlags(current).length} flags`;
+    $('heroVersion').textContent = current.version;
+    $('statOffsets').textContent = getActiveOffsets(current).length.toLocaleString();
+    $('statFlags').textContent = getActiveFlags(current).length.toLocaleString();
+    $('statCats').textContent = new Set(getActiveOffsets(current).map((o) => o.category)).size;
+    renderVersionList();
+    updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
+    $('urlManifest').textContent = getResolvedUrl('./versions.json');
+    $('urlOffsets').textContent = getResolvedUrl(`./${toSafeRelativePath(current.offsetsPath)}`);
+    $('urlFlags').textContent = getResolvedUrl(`./${toSafeRelativePath(current.flagsPath)}`);
+    renderTable();
+    renderDiff();
+  }
 
-      document.getElementById('copyManifestUrlBtn').addEventListener('click', () => {
-        copyToClipboard(getResolvedUrl('./versions.json'), 'Copied versions.json URL');
-      });
+  function updateSortIndicators() {
+    document.querySelectorAll('thead th[data-sort]').forEach((th) => {
+      const active = th.dataset.sort === sortKey;
+      th.setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      th.querySelector('.arrow').textContent = active ? (sortDir === 'asc' ? '▲' : '▼') : '↕';
+    });
+  }
 
-      document.getElementById('copyActiveUrlBtn').addEventListener('click', () => {
-        const current = getCurrentVersion();
-        if (!current?.offsetsPath) return;
-        copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(current.offsetsPath)}`), 'Copied active Offsets.json URL');
-      });
+  function syncCategoryOptions(entries) {
+    const cats = [...new Set(entries.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
+    if (categoryFilter && !cats.includes(categoryFilter)) categoryFilter = '';
+    categorySelect.innerHTML = '<option value="">All categories</option>' +
+      cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    categorySelect.value = categoryFilter;
+    const counts = {};
+    entries.forEach((e) => { counts[e.category] = (counts[e.category] || 0) + 1; });
+    const rail = $('categoryRail');
+    const item = (c, label, n) => `<button class="rail-item" data-cat="${escapeHtml(c)}" aria-pressed="${categoryFilter === c}"><span>${escapeHtml(label)}</span><em>${n}</em></button>`;
+    rail.innerHTML = item('', 'All', entries.length) + cats.map((c) => item(c, c, counts[c])).join('');
+    rail.querySelectorAll('.rail-item').forEach((b) => b.addEventListener('click', () => {
+      categoryFilter = b.dataset.cat; currentPage = 0; renderTable();
+    }));
+  }
 
-      document.getElementById('copyActiveFlagsUrlBtn').addEventListener('click', () => {
-        const current = getCurrentVersion();
-        if (!current?.flagsPath) return;
-        copyToClipboard(getResolvedUrl(`./${toSafeRelativePath(current.flagsPath)}`), 'Copied active FFlags.json URL');
-      });
+  function renderVersionList() {}
 
-      const selectSnippet = (lang, btnId) => {
-        activeSnippetLang = lang;
-        updaterSnippetBox.textContent = getUpdaterSnippet(lang);
-        document.querySelectorAll('.snippet-tab').forEach((b) => {
-          const active = b.id === btnId;
-          b.className = active
-            ? 'snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors bg-zinc-800 text-white'
-            : 'snippet-tab px-3 py-1 rounded-md text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200';
-        });
-      };
+  function renderTable() {
+    const allEntries = getTabEntries();
+    const isFlagsTab = activeTab === 'flags';
+    syncCategoryOptions(allEntries);
 
-      document.getElementById('copyCsSnippetBtn').addEventListener('click', () => selectSnippet('cs', 'copyCsSnippetBtn'));
-      document.getElementById('copyPySnippetBtn').addEventListener('click', () => selectSnippet('py', 'copyPySnippetBtn'));
-      document.getElementById('copyCppSnippetBtn').addEventListener('click', () => selectSnippet('cpp', 'copyCppSnippetBtn'));
-      document.getElementById('copySnippetCodeBtn').addEventListener('click', (e) => {
-        copyToClipboard(updaterSnippetBox.textContent, `Copied ${activeSnippetLang.toUpperCase()} snippet`);
-        flashCopyBtn(e.currentTarget, 'Copied');
-      });
+    const entries = allEntries.filter((e) => (!categoryFilter || e.category === categoryFilter) && matchesQuery(e, searchQuery));
+    const sorted = [...entries].sort((a, b) => {
+      const av = String(a[sortKey] ?? '').toLowerCase();
+      const bv = String(b[sortKey] ?? '').toLowerCase();
+      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+
+    updateSortIndicators();
+
+    const filtered = searchQuery || categoryFilter;
+    filterSummary.classList.toggle('hidden', !filtered);
+    if (filtered) {
+      const tags = [];
+      if (searchQuery) tags.push(`search <span class="tag">${escapeHtml(searchQuery)}</span>`);
+      if (categoryFilter) tags.push(`category <span class="tag">${escapeHtml(categoryFilter)}</span>`);
+      filterSummaryText.innerHTML = `Showing <b>${sorted.length}</b> of ${allEntries.length} · ${tags.join(' ')}`;
     }
 
-    function switchTab(tab) {
-      activeTab = tab;
-      currentPage = 0;
-      diffPage = 0;
-      const isDiff = tab === 'diff';
-      itemsView.classList.toggle('hidden', isDiff);
-      diffView.classList.toggle('hidden', !isDiff);
+    const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+    if (currentPage >= totalPages) currentPage = totalPages - 1;
+    if (currentPage < 0) currentPage = 0;
 
-      const activeClass = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-zinc-800/90 text-white shadow-sm ring-1 ring-white/10';
-      const idleClass = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200';
+    const start = currentPage * PAGE_SIZE;
+    const pageItems = sorted.slice(start, start + PAGE_SIZE);
 
-      tabOffsets.className = tab === 'offsets' ? activeClass : idleClass;
-      tabFlags.className = tab === 'flags' ? activeClass : idleClass;
-      tabDiff.className = tab === 'diff' ? activeClass : idleClass;
-
-      tabOffsets.setAttribute('aria-selected', String(tab === 'offsets'));
-      tabFlags.setAttribute('aria-selected', String(tab === 'flags'));
-      tabDiff.setAttribute('aria-selected', String(tab === 'diff'));
-
-      valueColHeader.childNodes[0].nodeValue = tab === 'flags' ? 'Flag Value ' : 'Offset ';
-
-      if (!isDiff) {
-        renderTable(getTabEntries());
-      } else {
-        renderDiff();
-      }
+    emptyState.classList.toggle('hidden', sorted.length > 0);
+    if (!sorted.length && versionsData.length) {
+      emptyState.textContent = filtered ? 'Nothing matches that search. Try different words or reset your filters.' : 'No entries available for this version.';
     }
 
-    function getTabEntries(versionObj = getCurrentVersion()) {
-      if (!versionObj) return [];
-      return activeTab === 'flags' ? getActiveFlags(versionObj) : getActiveOffsets(versionObj);
+    const fragment = document.createDocumentFragment();
+    pageItems.forEach((o) => {
+      const tr = document.createElement('tr');
+      const ident = toCppIdentifier(o.name);
+      const cppLine = isFlagsTab
+        ? `inline constexpr auto ${ident} = ${toCppFlagLiteral(o.value, o.type)};`
+        : `constexpr uintptr_t ${ident} = ${o.value};`;
+      const jsonLine = JSON.stringify({ [o.name]: o.value });
+
+      tr.innerHTML = `
+        <td><span class="cat">${escapeHtml(o.category)}</span></td>
+        <td class="name">${escapeHtml(o.name)}</td>
+        <td class="type">${escapeHtml(o.type)}</td>
+        <td><button class="val" title="Click to copy">${escapeHtml(o.value)}</button></td>
+        <td style="text-align:right;white-space:nowrap"><div class="qc">
+          <button class="btn-val" aria-label="Copy value of ${escapeHtml(o.name)}">Copy</button>
+          <button class="btn-cpp" aria-label="Copy C++ line for ${escapeHtml(o.name)}">C++</button>
+          <button class="btn-json" aria-label="Copy JSON for ${escapeHtml(o.name)}">JSON</button>
+        </div></td>`;
+
+      const valBtn = tr.querySelector('.btn-val'), cppBtn = tr.querySelector('.btn-cpp'), jsonBtn = tr.querySelector('.btn-json');
+      valBtn.addEventListener('click', () => { copyToClipboard(o.value, `Copied ${o.value}`); flashCopyBtn(valBtn); });
+      cppBtn.addEventListener('click', () => { copyToClipboard(cppLine, 'Copied C++ line'); flashCopyBtn(cppBtn); });
+      jsonBtn.addEventListener('click', () => { copyToClipboard(jsonLine, 'Copied JSON'); flashCopyBtn(jsonBtn); });
+      tr.querySelector('.val').addEventListener('click', () => copyToClipboard(o.value, `Copied ${o.value}`));
+      fragment.appendChild(tr);
+    });
+    itemsTableBody.replaceChildren(fragment);
+
+    const pager = $('tablePager');
+    if (sorted.length > PAGE_SIZE) {
+      pager.classList.remove('hidden');
+      $('pagerInfo').textContent = `Showing ${start + 1}–${start + pageItems.length} of ${sorted.length} (Page ${currentPage + 1}/${totalPages})`;
+      $('prevPageBtn').disabled = currentPage === 0;
+      $('nextPageBtn').disabled = currentPage >= totalPages - 1;
+      $('prevPageBtn').onclick = () => { currentPage--; renderTable(); };
+      $('nextPageBtn').onclick = () => { currentPage++; renderTable(); };
+    } else {
+      pager.classList.add('hidden');
+    }
+  }
+
+  function collectDiffs(kind, currList, prevList) {
+    const currMap = new Map(currList.map((o) => [`${o.category}::${o.name}`, o]));
+    const prevMap = new Map(prevList.map((o) => [`${o.category}::${o.name}`, o]));
+    const diffs = [];
+    currMap.forEach((o, key) => {
+      if (!prevMap.has(key)) diffs.push({ kind, status: 'Added', category: o.category, name: o.name, prev: '—', curr: o.value });
+      else if (prevMap.get(key).value !== o.value) diffs.push({ kind, status: 'Updated', category: o.category, name: o.name, prev: prevMap.get(key).value, curr: o.value });
+    });
+    prevMap.forEach((o, key) => {
+      if (!currMap.has(key)) diffs.push({ kind, status: 'Removed', category: o.category, name: o.name, prev: o.value, curr: '—' });
+    });
+    return diffs;
+  }
+
+  function renderDiff() {
+    const current = getCurrentVersion();
+    const pager = $('diffPager');
+    if (!current) return;
+    const prev = versionsData[selectedVersionIndex + 1];
+    diffTableBody.innerHTML = '';
+
+    if (!prev) {
+      diffHeaderText.textContent = `${current.version} (oldest version — nothing to compare against)`;
+      diffSummaryBadges.innerHTML = '';
+      diffEmptyState.textContent = 'No differences found (or this is the oldest available version).';
+      diffEmptyState.classList.remove('hidden');
+      pager.classList.add('hidden');
+      return;
     }
 
-    function renderAll() {
-      const current = getCurrentVersion();
-      if (!current) return;
-      const offsets = getActiveOffsets(current);
-      const flags = getActiveFlags(current);
+    diffHeaderText.textContent = `Comparing ${current.version} vs ${prev.version}`;
 
-      lastUpdatedText.textContent = `Updated ${current.updated}`;
-      const countText = `${offsets.length} offsets · ${flags.length} flags`;
-      offsetCountBadge.textContent = countText;
-      mobileCountBadge.textContent = countText;
-      updaterSnippetBox.textContent = getUpdaterSnippet(activeSnippetLang);
+    const offsetDiffs = collectDiffs('Offset', getActiveOffsets(current), getActiveOffsets(prev));
+    const flagDiffs = includeFlagsInExports ? collectDiffs('FFlag', getActiveFlags(current), getActiveFlags(prev)) : [];
+    const allDiffs = [...offsetDiffs, ...flagDiffs];
 
-      renderTable(getTabEntries(current));
-      renderDiff();
+    const count = (s) => allDiffs.filter((d) => d.status === s).length;
+    diffSummaryBadges.innerHTML = `
+      <span class="st Added">+${count('Added')} Added</span>
+      <span class="st Updated">~${count('Updated')} Updated</span>
+      <span class="st Removed">-${count('Removed')} Removed</span>`;
+
+    const diffs = allDiffs.filter((d) =>
+      (selectedDiffStatus === 'All' || d.status === selectedDiffStatus) && matchesQuery(d, diffQuery));
+
+    diffEmptyState.textContent = (diffQuery || selectedDiffStatus !== 'All')
+      ? 'No changes match your filters.'
+      : 'No differences found (or this is the oldest available version).';
+    diffEmptyState.classList.toggle('hidden', diffs.length > 0);
+
+    const totalPages = Math.max(1, Math.ceil(diffs.length / PAGE_SIZE));
+    if (diffPage >= totalPages) diffPage = totalPages - 1;
+    if (diffPage < 0) diffPage = 0;
+    const start = diffPage * PAGE_SIZE;
+    const pageItems = diffs.slice(start, start + PAGE_SIZE);
+
+    const fragment = document.createDocumentFragment();
+    pageItems.forEach((d) => {
+      const tr = document.createElement('tr');
+      const prevCell = d.prev === '—' ? '<span class="chg none">—</span>' : `<span class="chg ${d.status === 'Updated' || d.status === 'Removed' ? 'old' : 'none'}">${escapeHtml(d.prev)}</span>`;
+      const currCell = d.curr === '—' ? '<span class="chg none">—</span>' : `<span class="chg new">${escapeHtml(d.curr)}</span>`;
+      tr.innerHTML = `
+        <td class="type">${escapeHtml(d.kind)}</td>
+        <td><span class="st ${d.status}">${escapeHtml(d.status)}</span></td>
+        <td><span class="cat">${escapeHtml(d.category)}</span></td>
+        <td class="name">${escapeHtml(d.name)}</td>
+        <td>${prevCell}</td>
+        <td>${currCell}</td>`;
+      fragment.appendChild(tr);
+    });
+    diffTableBody.replaceChildren(fragment);
+
+    if (diffs.length > PAGE_SIZE) {
+      pager.classList.remove('hidden');
+      $('diffPagerInfo').textContent = `Showing ${start + 1}–${start + pageItems.length} of ${diffs.length} (Page ${diffPage + 1}/${totalPages})`;
+      $('diffPrevPageBtn').disabled = diffPage === 0;
+      $('diffNextPageBtn').disabled = diffPage >= totalPages - 1;
+      $('diffPrevPageBtn').onclick = () => { diffPage--; renderDiff(); };
+      $('diffNextPageBtn').onclick = () => { diffPage++; renderDiff(); };
+    } else {
+      pager.classList.add('hidden');
     }
+  }
 
-    function updateSortIndicators() {
-      document.querySelectorAll('.sortable-th').forEach((th) => {
-        const indicator = th.querySelector('.sort-indicator');
-        if (!indicator) return;
-        if (th.dataset.sort === sortKey) {
-          indicator.textContent = sortDir === 'asc' ? '▲' : '▼';
-          indicator.className = 'sort-indicator ml-1 text-emerald-400 text-[9px]';
-        } else {
-          indicator.textContent = '↕';
-          indicator.className = 'sort-indicator ml-1 text-zinc-700 text-[10px]';
-        }
+  function buildHpp() {
+    const current = getCurrentVersion();
+    if (!current) return '';
+
+    const groupedOffsets = {};
+    getActiveOffsets(current).forEach((o) => {
+      const cat = toCppIdentifier(o.category, 'General');
+      if (!groupedOffsets[cat]) groupedOffsets[cat] = [];
+      groupedOffsets[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
+    });
+
+    let out = `#pragma once\n#include <cstdint>\n#include <string_view>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
+    Object.entries(groupedOffsets).forEach(([cat, items]) => {
+      out += `    namespace ${cat} {\n`;
+      items.forEach((o) => { out += `        constexpr uintptr_t ${o.ident} = ${o.value};\n`; });
+      out += `    }\n`;
+    });
+    out += `}\n`;
+
+    if (includeFlagsInExports && current.flags.length) {
+      const groupedFlags = {};
+      current.flags.forEach((f) => {
+        const cat = toCppIdentifier(f.category, 'General');
+        if (!groupedFlags[cat]) groupedFlags[cat] = [];
+        groupedFlags[cat].push({ ident: toCppIdentifier(f.name), literal: toCppFlagLiteral(f.value, f.type) });
       });
-    }
-
-    function renderTable(entries = getTabEntries()) {
-      const isFlagsTab = activeTab === 'flags';
-      const sorted = [...entries].sort((a, b) => {
-        const av = String(a[sortKey] ?? '').toLowerCase();
-        const bv = String(b[sortKey] ?? '').toLowerCase();
-        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-      });
-
-      updateSortIndicators();
-
-      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
-      if (currentPage >= totalPages) currentPage = totalPages - 1;
-      if (currentPage < 0) currentPage = 0;
-
-      const start = currentPage * PAGE_SIZE;
-      const pageItems = sorted.slice(start, start + PAGE_SIZE);
-
-      emptyState.classList.toggle('hidden', sorted.length > 0);
-
-      const fragment = document.createDocumentFragment();
-      pageItems.forEach((o) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-white/[0.03] transition-colors group';
-
-        const ident = toCppIdentifier(o.name);
-        const cppLine = isFlagsTab
-          ? `inline constexpr auto ${ident} = ${toCppFlagLiteral(o.value, o.type)};`
-          : `constexpr uintptr_t ${ident} = ${o.value};`;
-        const jsonLine = JSON.stringify({ [o.name]: o.value });
-
-        tr.innerHTML = `
-          <td class="py-2.5 px-4">
-            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/[0.04] border border-white/[0.07] text-zinc-300">${escapeHtml(o.category)}</span>
-          </td>
-          <td class="py-2.5 px-4 font-mono text-zinc-100 font-medium">${escapeHtml(o.name)}</td>
-          <td class="py-2.5 px-4 font-mono text-xs text-zinc-500">${escapeHtml(o.type)}</td>
-          <td class="py-2.5 px-4 font-mono text-emerald-400 font-semibold break-all">${escapeHtml(o.value)}</td>
-          <td class="py-2.5 px-4 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-              <button class="btn-val px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">${isFlagsTab ? 'Val' : 'Hex'}</button>
-              <button class="btn-cpp px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">C++</button>
-              <button class="btn-json px-2 py-1 rounded-md text-[11px] font-mono bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-300 transition-colors">JSON</button>
-            </div>
-          </td>
-        `;
-
-        const valBtn = tr.querySelector('.btn-val');
-        const cppBtn = tr.querySelector('.btn-cpp');
-        const jsonBtn = tr.querySelector('.btn-json');
-
-        valBtn.addEventListener('click', () => { copyToClipboard(o.value, `Copied ${o.value}`); flashCopyBtn(valBtn); });
-        cppBtn.addEventListener('click', () => { copyToClipboard(cppLine, 'Copied C++ line'); flashCopyBtn(cppBtn); });
-        jsonBtn.addEventListener('click', () => { copyToClipboard(jsonLine, 'Copied JSON'); flashCopyBtn(jsonBtn); });
-
-        fragment.appendChild(tr);
-      });
-
-      itemsTableBody.replaceChildren(fragment);
-
-      const pager = document.getElementById('tablePager');
-      const pagerInfo = document.getElementById('pagerInfo');
-      const prevBtn = document.getElementById('prevPageBtn');
-      const nextBtn = document.getElementById('nextPageBtn');
-
-      if (pager && sorted.length > PAGE_SIZE) {
-        pager.classList.remove('hidden');
-        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${sorted.length} (Page ${currentPage + 1}/${totalPages})`;
-        prevBtn.disabled = currentPage === 0;
-        nextBtn.disabled = currentPage >= totalPages - 1;
-        prevBtn.onclick = () => { currentPage--; renderTable(entries); };
-        nextBtn.onclick = () => { currentPage++; renderTable(entries); };
-      } else if (pager) {
-        pager.classList.add('hidden');
-      }
-    }
-
-    function collectDiffs(kind, currList, prevList) {
-      const currMap = new Map(currList.map((o) => [`${o.category}::${o.name}`, o]));
-      const prevMap = new Map(prevList.map((o) => [`${o.category}::${o.name}`, o]));
-      const diffs = [];
-
-      currMap.forEach((o, key) => {
-        if (!prevMap.has(key)) {
-          diffs.push({ kind, status: 'Added', category: o.category, name: o.name, prev: '—', curr: o.value });
-        } else if (prevMap.get(key).value !== o.value) {
-          diffs.push({ kind, status: 'Updated', category: o.category, name: o.name, prev: prevMap.get(key).value, curr: o.value });
-        }
-      });
-
-      prevMap.forEach((o, key) => {
-        if (!currMap.has(key)) {
-          diffs.push({ kind, status: 'Removed', category: o.category, name: o.name, prev: o.value, curr: '—' });
-        }
-      });
-
-      return diffs;
-    }
-
-    function renderDiff() {
-      const current = getCurrentVersion();
-      const pager = document.getElementById('diffPager');
-      if (!current) return;
-      const prev = versionsData[selectedVersionIndex + 1];
-      diffTableBody.innerHTML = '';
-
-      if (!prev) {
-        diffHeaderText.textContent = `${current.version} (oldest version — nothing to compare against)`;
-        diffSummaryBadges.innerHTML = '';
-        diffEmptyState.classList.remove('hidden');
-        if (pager) pager.classList.add('hidden');
-        return;
-      }
-
-      diffHeaderText.textContent = `Comparing ${current.version} vs ${prev.version}`;
-
-      const offsetDiffs = collectDiffs('Offset', getActiveOffsets(current), getActiveOffsets(prev));
-      const flagDiffs = includeFlagsInExports
-        ? collectDiffs('FFlag', getActiveFlags(current), getActiveFlags(prev))
-        : [];
-      const allDiffs = [...offsetDiffs, ...flagDiffs];
-
-      const added = allDiffs.filter((d) => d.status === 'Added').length;
-      const updated = allDiffs.filter((d) => d.status === 'Updated').length;
-      const removed = allDiffs.filter((d) => d.status === 'Removed').length;
-
-      diffSummaryBadges.innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+${added} Added</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">~${updated} Updated</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">-${removed} Removed</span>
-      `;
-
-      const diffs = selectedDiffStatus === 'All'
-        ? allDiffs
-        : allDiffs.filter((d) => d.status === selectedDiffStatus);
-
-      diffEmptyState.classList.toggle('hidden', diffs.length > 0);
-
-      const totalPages = Math.max(1, Math.ceil(diffs.length / PAGE_SIZE));
-      if (diffPage >= totalPages) diffPage = totalPages - 1;
-      if (diffPage < 0) diffPage = 0;
-      const start = diffPage * PAGE_SIZE;
-      const pageItems = diffs.slice(start, start + PAGE_SIZE);
-
-      const fragment = document.createDocumentFragment();
-      pageItems.forEach((d) => {
-        const badgeClass =
-          d.status === 'Added'
-            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-            : d.status === 'Updated'
-            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-            : 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-white/[0.03] transition-colors';
-        tr.innerHTML = `
-          <td class="py-2.5 px-4 font-mono text-xs text-zinc-500">${escapeHtml(d.kind)}</td>
-          <td class="py-2.5 px-4">
-            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${escapeHtml(d.status)}</span>
-          </td>
-          <td class="py-2.5 px-4 text-zinc-400 text-xs">${escapeHtml(d.category)}</td>
-          <td class="py-2.5 px-4 font-mono text-zinc-100">${escapeHtml(d.name)}</td>
-          <td class="py-2.5 px-4 font-mono text-zinc-500">${escapeHtml(d.prev)}</td>
-          <td class="py-2.5 px-4 font-mono text-emerald-400 font-semibold">${escapeHtml(d.curr)}</td>
-        `;
-        fragment.appendChild(tr);
-      });
-      diffTableBody.replaceChildren(fragment);
-
-      const pagerInfo = document.getElementById('diffPagerInfo');
-      const prevBtn = document.getElementById('diffPrevPageBtn');
-      const nextBtn = document.getElementById('diffNextPageBtn');
-      if (pager && diffs.length > PAGE_SIZE) {
-        pager.classList.remove('hidden');
-        pagerInfo.textContent = `Showing ${start + 1}–${start + pageItems.length} of ${diffs.length} (Page ${diffPage + 1}/${totalPages})`;
-        prevBtn.disabled = diffPage === 0;
-        nextBtn.disabled = diffPage >= totalPages - 1;
-        prevBtn.onclick = () => { diffPage--; renderDiff(); };
-        nextBtn.onclick = () => { diffPage++; renderDiff(); };
-      } else if (pager) {
-        pager.classList.add('hidden');
-      }
-    }
-
-    function buildHpp() {
-      const current = getCurrentVersion();
-      if (!current) return '';
-
-      const groupedOffsets = {};
-      getActiveOffsets(current).forEach((o) => {
-        const cat = toCppIdentifier(o.category, 'General');
-        if (!groupedOffsets[cat]) groupedOffsets[cat] = [];
-        groupedOffsets[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
-      });
-
-      let out = `#pragma once\n#include <cstdint>\n#include <string_view>\n\n// Version: ${current.version}\nnamespace Offsets {\n`;
-      Object.entries(groupedOffsets).forEach(([cat, items]) => {
+      out += `\nnamespace FFlags {\n`;
+      Object.entries(groupedFlags).forEach(([cat, items]) => {
         out += `    namespace ${cat} {\n`;
-        items.forEach((o) => {
-          out += `        constexpr uintptr_t ${o.ident} = ${o.value};\n`;
-        });
+        items.forEach((f) => { out += `        inline constexpr auto ${f.ident} = ${f.literal};\n`; });
         out += `    }\n`;
       });
       out += `}\n`;
-
-      if (includeFlagsInExports && current.flags.length) {
-        const groupedFlags = {};
-        current.flags.forEach((f) => {
-          const cat = toCppIdentifier(f.category, 'General');
-          if (!groupedFlags[cat]) groupedFlags[cat] = [];
-          groupedFlags[cat].push({ ident: toCppIdentifier(f.name), literal: toCppFlagLiteral(f.value, f.type) });
-        });
-
-        out += `\nnamespace FFlags {\n`;
-        Object.entries(groupedFlags).forEach(([cat, items]) => {
-          out += `    namespace ${cat} {\n`;
-          items.forEach((f) => {
-            out += `        inline constexpr auto ${f.ident} = ${f.literal};\n`;
-          });
-          out += `    }\n`;
-        });
-        out += `}\n`;
-      }
-      return out;
     }
+    return out;
+  }
 
-    function buildJson() {
-      const current = getCurrentVersion();
-      if (!current) return '';
-      const obj = { version: current.version, updated: current.updated, offsets: {} };
-      getActiveOffsets(current).forEach((o) => {
-        if (!obj.offsets[o.category]) obj.offsets[o.category] = {};
-        obj.offsets[o.category][o.name] = o.value;
+  function buildJson() {
+    const current = getCurrentVersion();
+    if (!current) return '';
+    const obj = { version: current.version, updated: current.updated, offsets: {} };
+    getActiveOffsets(current).forEach((o) => {
+      if (!obj.offsets[o.category]) obj.offsets[o.category] = {};
+      obj.offsets[o.category][o.name] = o.value;
+    });
+    if (includeFlagsInExports) {
+      obj.fflags = {};
+      current.flags.forEach((f) => {
+        if (!obj.fflags[f.category]) obj.fflags[f.category] = {};
+        obj.fflags[f.category][f.name] = f.value;
       });
-      if (includeFlagsInExports) {
-        obj.fflags = {};
-        current.flags.forEach((f) => {
-          if (!obj.fflags[f.category]) obj.fflags[f.category] = {};
-          obj.fflags[f.category][f.name] = f.value;
-        });
-      }
-      return JSON.stringify(obj, null, 2);
     }
+    return JSON.stringify(obj, null, 2);
+  }
 
-    function buildLua() {
-      const current = getCurrentVersion();
-      if (!current) return '';
-      const grouped = {};
-      getActiveOffsets(current).forEach((o) => {
-        const cat = toCppIdentifier(o.category, 'General');
-        if (!grouped[cat]) grouped[cat] = [];
-        grouped[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
-      });
+  function buildLua() {
+    const current = getCurrentVersion();
+    if (!current) return '';
+    const grouped = {};
+    getActiveOffsets(current).forEach((o) => {
+      const cat = toCppIdentifier(o.category, 'General');
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push({ ident: toCppIdentifier(o.name), value: o.value });
+    });
 
-      let out = `-- Version: ${current.version}\nlocal Offsets = {\n`;
-      Object.entries(grouped).forEach(([cat, items]) => {
-        out += `    ${cat} = {\n`;
-        items.forEach((o) => {
-          out += `        ${o.ident} = ${o.value},\n`;
-        });
-        out += `    },\n`;
+    let out = `-- Version: ${current.version}\nlocal Offsets = {\n`;
+    Object.entries(grouped).forEach(([cat, items]) => {
+      out += `    ${cat} = {\n`;
+      items.forEach((o) => { out += `        ${o.ident} = ${o.value},\n`; });
+      out += `    },\n`;
+    });
+    out += `}\n`;
+
+    const includeFlags = includeFlagsInExports && current.flags.length > 0;
+    if (includeFlags) {
+      out += `\nlocal FFlags = {\n`;
+      current.flags.forEach((f) => {
+        const val = f.type === 'int' || f.type === 'double' || f.type === 'bool' || f.type === 'offset_hex'
+          ? f.value
+          : `"${String(f.value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+        out += `    ["${String(f.name).replace(/"/g, '\\"')}"] = ${val},\n`;
       });
       out += `}\n`;
-
-      const includeFlags = includeFlagsInExports && current.flags.length > 0;
-      if (includeFlags) {
-        out += `\nlocal FFlags = {\n`;
-        current.flags.forEach((f) => {
-          const val = f.type === 'int' || f.type === 'double' || f.type === 'bool' || f.type === 'offset_hex'
-            ? f.value
-            : `"${String(f.value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-          out += `    ["${String(f.name).replace(/"/g, '\\"')}"] = ${val},\n`;
-        });
-        out += `}\n`;
-      }
-
-      out += includeFlags
-        ? `\nreturn { Offsets = Offsets, FFlags = FFlags }\n`
-        : `\nreturn { Offsets = Offsets }\n`;
-      return out;
     }
+    out += includeFlags ? `\nreturn { Offsets = Offsets, FFlags = FFlags }\n` : `\nreturn { Offsets = Offsets }\n`;
+    return out;
+  }
 
-    function copyExport(format) {
-      if (!getCurrentVersion()) return;
-      if (format === 'hpp') copyToClipboard(buildHpp(), 'Copied C++ header (.hpp)');
-      if (format === 'json') copyToClipboard(buildJson(), 'Copied JSON export');
-      if (format === 'lua') copyToClipboard(buildLua(), 'Copied Lua table');
-    }
+  function copyExport(format) {
+    if (!getCurrentVersion()) return;
+    if (format === 'hpp') copyToClipboard(buildHpp(), 'Copied C++ header (.hpp)');
+    if (format === 'json') copyToClipboard(buildJson(), 'Copied JSON export');
+    if (format === 'lua') copyToClipboard(buildLua(), 'Copied Lua table');
+  }
 
-    function downloadTextFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded ${filename}`);
-    }
+  function downloadTextFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${filename}`);
+  }
 
-    function downloadJson() {
-      const current = getCurrentVersion();
-      if (!current) return;
-      downloadTextFile(`offsets-${current.version}.json`, buildJson(), 'application/json;charset=utf-8');
-    }
+  function downloadJson() {
+    const c = getCurrentVersion(); if (!c) return;
+    downloadTextFile(`offsets-${c.version}.json`, buildJson(), 'application/json;charset=utf-8');
+  }
 
-    function downloadHpp() {
-      const current = getCurrentVersion();
-      if (!current) return;
-      downloadTextFile(`offsets-${current.version}.hpp`, buildHpp(), 'text/plain;charset=utf-8');
-    }
+  function downloadHpp() {
+    const c = getCurrentVersion(); if (!c) return;
+    downloadTextFile(`offsets-${c.version}.hpp`, buildHpp(), 'text/plain;charset=utf-8');
+  }
 
-    async function copyToClipboard(text, message) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-          showToast(message);
-          return;
-        }
-      } catch {
-        // Fall through to execCommand
-      }
-
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
+  async function copyToClipboard(text, message) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
         showToast(message);
-      } finally {
-        document.body.removeChild(ta);
+        return;
       }
-    }
+    } catch { /* fall through to execCommand */ }
 
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastText').textContent = message;
-      toast.classList.remove('opacity-0', 'translate-y-2');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-      }, 2200);
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(message);
+    } finally {
+      document.body.removeChild(ta);
     }
+  }
 
-    initListeners();
-    loadData();
-    startAutoRefresh();
-  </script>
+  function showToast(message) {
+    const toast = $('toast');
+    $('toastText').textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); (activeTab === 'diff' ? diffSearchInput : searchInput).focus(); }
+  });
+  applyTheme(document.documentElement.dataset.theme || 'dark', false);
+  initListeners();
+  loadData();
+  startAutoRefresh();
+</script>
 </body>
 </html>
