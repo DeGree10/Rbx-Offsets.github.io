@@ -144,7 +144,7 @@
           </table>
         </div>
         <div id="emptyState" class="py-12 text-center text-sm text-zinc-500">
-          Loading offsets from JSON...
+          Loading offsets from version files...
         </div>
       </div>
     </section>
@@ -189,8 +189,8 @@
   </div>
 
   <script>
-    // Point this to your .json file path or remote URL
-    const JSON_URL = './offsets.json';
+    // Manifest inside Offsets/ listing each version-*.json filename (newest first)
+    const MANIFEST_URL = './versions.json';
 
     let versionsData = [];
     let selectedVersionIndex = 0;
@@ -217,20 +217,44 @@
     const diffTableBody = document.getElementById('diffTableBody');
     const diffEmptyState = document.getElementById('diffEmptyState');
 
+    function normalizeVersionEntry(raw, fileName) {
+      const fallbackVersion = fileName.replace(/\.json$/i, '');
+      if (Array.isArray(raw)) {
+        return { version: fallbackVersion, updated: fileName, offsets: raw };
+      }
+      return {
+        version: raw.version || fallbackVersion,
+        updated: raw.updated || fileName,
+        offsets: Array.isArray(raw.offsets) ? raw.offsets : [],
+      };
+    }
+
     async function loadOffsets() {
       errorBanner.classList.add('hidden');
+      statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
       statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Loading...`;
 
       try {
-        const res = await fetch(`${JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${JSON_URL}`);
+        const cacheBust = `t=${Date.now()}`;
+        const manifestRes = await fetch(`${MANIFEST_URL}?${cacheBust}`, { cache: 'no-store' });
+        if (!manifestRes.ok) throw new Error(`HTTP ${manifestRes.status} loading ${MANIFEST_URL}`);
 
-        const data = await res.json();
-        versionsData = Array.isArray(data) ? data : [data];
-
-        if (!versionsData.length || !Array.isArray(versionsData[0].offsets)) {
-          throw new Error('JSON must be an array of { version, updated, offsets: [...] } objects.');
+        const files = await manifestRes.json();
+        if (!Array.isArray(files) || !files.length) {
+          throw new Error('versions.json must be a non-empty array of version-*.json filenames.');
         }
+
+        const loaded = await Promise.all(
+          files.map(async (entry) => {
+            const fileName = typeof entry === 'string' ? entry : entry.file;
+            const res = await fetch(`./${fileName}?${cacheBust}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
+            const json = await res.json();
+            return normalizeVersionEntry(json, fileName);
+          })
+        );
+
+        versionsData = loaded;
 
         versionSelect.innerHTML = '';
         versionsData.forEach((v, idx) => {
@@ -250,9 +274,9 @@
         statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
         statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Offline`;
         lastUpdatedText.textContent = 'Failed to load offsets';
-        errorText.textContent = `Could not load ${JSON_URL}: ${err.message}`;
+        errorText.textContent = `Could not load offsets: ${err.message}`;
         errorBanner.classList.remove('hidden');
-        emptyState.textContent = 'Unable to load offsets. Check the JSON file path and serve over HTTP(S).';
+        emptyState.textContent = 'Unable to load version files. Check Offsets/versions.json and filenames.';
         emptyState.classList.remove('hidden');
       }
     }
