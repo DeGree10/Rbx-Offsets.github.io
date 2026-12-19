@@ -1,0 +1,517 @@
+{
+  "metadata": {
+    "dumper": "Aurora-dumper 3.6",
+    "roblox_version": "version-43c2aca1168645f1",
+    "total_offsets": 295
+  },
+  "offsets": {
+    "AirProperties": {
+      "AirDensity": 24,
+      "GlobalWind": 60
+    },
+    "Atmosphere": {
+      "Color": 160,
+      "Decay": 172,
+      "Density": 184,
+      "Glare": 188,
+      "Haze": 192,
+      "Offset": 196
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "BloomEffect": {
+      "Intensity": 160,
+      "Size": 164,
+      "Threshold": 168
+    },
+    "CachedItem": {
+      "FileMeshData": 64
+    },
+    "Camera": {
+      "CFrame": 192,
+      "CameraSubject": 176,
+      "FieldOfView": 296,
+      "Position": 228,
+      "Rotation": 192,
+      "ViewportInt16": 644,
+      "ViewportSize": 708
+    },
+    "CharacterMesh": {
+      "BaseTextureId": 176,
+      "BodyPart": 304,
+      "MeshId": 224,
+      "OverlayTextureId": 272
+    },
+    "ClassDescriptor": {
+      "ClassName": 8,
+      "Creator": 576,
+      "EventDescriptors": 136,
+      "FunctionDescriptors": 208,
+      "PropertyDescriptors": 64
+    },
+    "Creator": {
+      "MapEnd": 146858432,
+      "MapStart": 146858424
+    },
+    "DataModel": {
+      "CreatorId": 408,
+      "GameId": 416,
+      "GameLoaded": 1512,
+      "JobId": 264,
+      "PlaceId": 424,
+      "ServerIP": 1488,
+      "Workspace": 360
+    },
+    "Descriptor": {
+      "Name": 8
+    },
+    "FakeDataModel": {
+      "Pointer": 155243632,
+      "RealDataModel": 504
+    },
+    "FileMeshData": {
+      "AabbMax": 396,
+      "AabbMin": 384,
+      "Faces": 48,
+      "FacesEnd": 56,
+      "Vertices": 0,
+      "VerticesEnd": 8
+    },
+    "Fire": {
+      "FireProximityPrompt": 62240832
+    },
+    "FunctionDescriptor": {
+      "Function": 128
+    },
+    "Functions": {
+      "FindPartOnRay": 18446605004854995280,
+      "FindPartOnRayWithIgnoreList": 18446605004854995728,
+      "FindPartOnRayWithWhitelist": 18446605004854143728,
+      "FireServer": 18446605004856315632,
+      "Print": 31094304,
+      "Raycast": 18446605004854141808,
+      "SetParent": 10988432,
+      "SetParentInternal": 31429952,
+      "Shapecast": 18446605004855450400
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 240,
+      "AbsoluteRotation": 208,
+      "AbsoluteSize": 252
+    },
+    "GuiObject": {
+      "Active": 832,
+      "AnchorPoint": 752,
+      "AutomaticSize": 760,
+      "BackgroundColor3": 728,
+      "BackgroundTransparency": 764,
+      "BorderColor3": 740,
+      "BorderMode": 768,
+      "BorderSizePixel": 772,
+      "ClipsDescendants": 833,
+      "GuiState": 784,
+      "Interactable": 835,
+      "LayoutOrder": 788,
+      "Position": 680,
+      "Rotation": 208,
+      "Selectable": 836,
+      "SelectionOrder": 816,
+      "Size": 712,
+      "SizeConstraint": 824,
+      "Visible": 837,
+      "ZIndex": 828
+    },
+    "Highlight": {
+      "Adornee": 160,
+      "DepthMode": 13,
+      "FillColor": 176,
+      "FillTransparency": 204,
+      "OutlineColor": 188,
+      "OutlineTransparency": 212
+    },
+    "HopperBin": {
+      "BinType": 1120
+    },
+    "Humanoid": {
+      "AutoJumpEnabled": 460,
+      "AutoRotate": 461,
+      "AutomaticScalingEnabled": 462,
+      "BreakJointsOnDeath": 464,
+      "CameraOffset": 272,
+      "DisplayDistanceType": 372,
+      "EvaluateStateMachine": 465,
+      "Health": 388,
+      "HealthDisplayDistance": 380,
+      "HealthDisplayType": 384,
+      "HipHeight": 392,
+      "JumpHeight": 408,
+      "JumpPower": 412,
+      "MaxHealth": 416,
+      "MaxSlopeAngle": 420,
+      "NameDisplayDistance": 424,
+      "NameOcclusion": 428,
+      "RequiresNeck": 470,
+      "RigType": 440,
+      "SeatPart": 240,
+      "Sit": 471,
+      "TargetPoint": 320,
+      "UseJumpPower": 473,
+      "WalkSpeed": 456,
+      "WalkSpeedCheck": 924,
+      "WalkToPoint": 344
+    },
+    "ICreator": {
+      "Create": 0
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "Name": 0,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Lighting": {
+      "Ambient": 184,
+      "Atmosphere": 456,
+      "Brightness": 260,
+      "ClockTime": 176,
+      "ColorShift_Bottom": 196,
+      "ColorShift_Top": 208,
+      "EnvironmentDiffuseScale": 264,
+      "EnvironmentSpecularScale": 268,
+      "ExposureCompensation": 272,
+      "FogColor": 220,
+      "FogEnd": 280,
+      "FogStart": 284,
+      "OutdoorAmbient": 232,
+      "ShadowSoftness": 300,
+      "Sky": 440
+    },
+    "LightingParameters": {
+      "GeographicLatitude": 288,
+      "LightColor": 332,
+      "LightDirection": 344,
+      "SkyAmbient": 320,
+      "SkyAmbient2": 292,
+      "Source": 356,
+      "TrueMoonPosition": 372,
+      "TrueSunPosition": 360
+    },
+    "LruHolder": {
+      "MemEnforcedLRUCache": 32
+    },
+    "LruNode": {
+      "CachedItem": 64,
+      "MeshId": 16,
+      "Next": 0
+    },
+    "MaterialColors": {
+      "Asphalt": 144,
+      "Basalt": 135,
+      "Brick": 111,
+      "Cobblestone": 147,
+      "Concrete": 108,
+      "CrackedLava": 141,
+      "Glacier": 123,
+      "Grass": 102,
+      "Ground": 138,
+      "Ice": 150,
+      "LeafyGrass": 153,
+      "Limestone": 159,
+      "Mud": 132,
+      "Pavement": 162,
+      "Rock": 120,
+      "Salt": 156,
+      "Sand": 114,
+      "Sandstone": 129,
+      "Slate": 105,
+      "Snow": 126,
+      "WoodPlanks": 117
+    },
+    "MemEnforcedLRUCache": {
+      "Head": 8
+    },
+    "MeshContentProvider": {
+      "LruHolder": 192
+    },
+    "MeshPart": {
+      "MeshId": 784,
+      "TextureId": 832
+    },
+    "Model": {
+      "PrimaryPart": 600,
+      "Scale": 324
+    },
+    "ModuleScript": {
+      "IsRobloxScript": 304
+    },
+    "Player": {
+      "AccountAge": 916,
+      "Character": 720,
+      "DisplayName": 288,
+      "HealthDisplayDistance": 976,
+      "LocaleId": 1936,
+      "NameDisplayDistance": 992,
+      "Team": 784,
+      "TeamColor": 1004,
+      "UserId": 184
+    },
+    "Players": {
+      "LocalPlayer": 280
+    },
+    "PropertyDescriptor": {
+      "GetSetImpl": 184,
+      "TType": 112
+    },
+    "ProximityPrompt": {
+      "ActionText": 152,
+      "Enabled": 318,
+      "HoldDuration": 296,
+      "KeyboardKeyCode": 300,
+      "MaxActivationDistance": 304,
+      "ObjectText": 216,
+      "RequiresLineOfSight": 319
+    },
+    "RenderView": {
+      "DeviceD3D11": 16,
+      "LightingValid": 632,
+      "SkyboxValid": 653
+    },
+    "ScriptContext": {
+      "RequireBypass": 2904
+    },
+    "Seat": {
+      "Occupant": 512
+    },
+    "Sky": {
+      "MoonAngularSize": 556,
+      "MoonTextureId": 176,
+      "SkyboxBk": 224,
+      "SkyboxDn": 272,
+      "SkyboxFt": 320,
+      "SkyboxLf": 368,
+      "SkyboxOrientation": 544,
+      "SkyboxRt": 416,
+      "SkyboxUp": 464,
+      "StarCount": 560,
+      "SunAngularSize": 564,
+      "SunTextureId": 512
+    },
+    "SpecialMesh": {
+      "MeshId": 224,
+      "Offset": 160,
+      "Scale": 172,
+      "TextureId": 272
+    },
+    "TaskScheduler": {
+      "JobEnd": 208,
+      "JobName": 24,
+      "JobStart": 200,
+      "Pointer": 154786024
+    },
+    "Team": {
+      "TeamColor": 160
+    },
+    "Terrain": {
+      "GrassLength": 536,
+      "MaterialColors": 696,
+      "WaterColor": 520,
+      "WaterReflectance": 544,
+      "WaterTransparency": 548,
+      "WaterWaveSize": 552,
+      "WaterWaveSpeed": 556
+    },
+    "TextButton": {
+      "AutoButtonColor": 1708,
+      "ContentText": 2640,
+      "LineHeight": 2920,
+      "LocalizedText": 2640,
+      "MaxVisibleGraphemes": 3460,
+      "Modal": 1709,
+      "RichText": 3174,
+      "Selected": 1710,
+      "Text": 2640,
+      "TextColor3": 3432,
+      "TextDirection": 3080,
+      "TextScaled": 2617,
+      "TextSize": 3468,
+      "TextStrokeColor3": 3444,
+      "TextStrokeTransparency": 3472,
+      "TextTransparency": 3476,
+      "TextTruncate": 3480,
+      "TextWrapped": 3168,
+      "TextXAlignment": 3484,
+      "TextYAlignment": 2992
+    },
+    "TextLabel": {
+      "ContentText": 2000,
+      "LineHeight": 2280,
+      "LocalizedText": 2000,
+      "MaxVisibleGraphemes": 2820,
+      "RichText": 2534,
+      "Text": 2000,
+      "TextColor3": 2792,
+      "TextDirection": 2440,
+      "TextScaled": 2526,
+      "TextSize": 2828,
+      "TextStrokeColor3": 2804,
+      "TextStrokeTransparency": 2832,
+      "TextTransparency": 2836,
+      "TextTruncate": 2840,
+      "TextWrapped": 2528,
+      "TextXAlignment": 2844,
+      "TextYAlignment": 2352
+    },
+    "Tool": {
+      "CanBeDropped": 1200,
+      "Enabled": 1201,
+      "Grip": 1152,
+      "GripForward": 1176,
+      "GripPos": 1188,
+      "GripRight": 1152,
+      "GripUp": 1164,
+      "ManualActivationOnly": 1202,
+      "RequiresHandle": 1203,
+      "Tooltip": 1120
+    },
+    "Types": {
+      "AllTypes": 154665320
+    },
+    "Value": {
+      "Value": 160
+    },
+    "VehicleSeat": {
+      "MaxSpeed": 520,
+      "Occupant": 496,
+      "SteerFloat": 524,
+      "ThrottleFloat": 528,
+      "Torque": 532,
+      "TurnSpeed": 536
+    },
+    "VisualEngine": {
+      "Dimensions": 2832,
+      "FakeDataModel": 2800,
+      "Pointer": 149452664,
+      "RenderView": 3152,
+      "ViewMatrix": 432
+    },
+    "Workspace": {
+      "CurrentCamera": 1232,
+      "ReadOnlyGravity": 2600,
+      "World": 1072
+    },
+    "World": {
+      "AirProperties": 688,
+      "Gravity": 664,
+      "Primitives": 800,
+      "WorldSteps": 2296
+    }
+  },
+  "enums": {
+    "ReflectionType": {
+      "Null": 0,
+      "Bool": 1,
+      "Int": 2,
+      "Int64": 3,
+      "Float": 4,
+      "Double": 5,
+      "String": 6,
+      "ProtectedString": 7,
+      "Instance": 8,
+      "Instances": 9,
+      "Ray": 10,
+      "Vector2": 11,
+      "Vector3": 12,
+      "Vector2int16": 13,
+      "Vector3int16": 14,
+      "Rect2D": 15,
+      "CoordinateFrame": 16,
+      "Color3": 17,
+      "Color3uint8": 18,
+      "UDim": 19,
+      "UDim2": 20,
+      "Faces": 21,
+      "Axes": 22,
+      "Region3": 23,
+      "Region3int16": 24,
+      "CellId": 25,
+      "GuidData": 26,
+      "PhysicalProperties": 27,
+      "BrickColor": 28,
+      "SystemAddress": 29,
+      "BinaryString": 30,
+      "Surface": 31,
+      "CollectionHandle": 32,
+      "Enum": 33,
+      "Property": 34,
+      "Tuple": 35,
+      "Array": 36,
+      "Dictionary": 37,
+      "Map": 38,
+      "Variant": 39,
+      "GenericFunction": 40,
+      "Function": 41,
+      "ColorSequence": 42,
+      "ColorSequenceKeypoint": 43,
+      "NumberRange": 44,
+      "NumberSequence": 45,
+      "NumberSequenceKeypoint": 46,
+      "Connection": 48,
+      "ContentId": 49,
+      "DescribedBase": 50,
+      "RefType": 51,
+      "EventInstance": 54,
+      "TweenInfo": 55,
+      "DockWidgetPluginGuiInfo": 56,
+      "PluginDrag": 57,
+      "Random": 58,
+      "PathWaypoint": 59,
+      "FloatCurveKey": 60,
+      "RotationCurveKey": 61,
+      "ValueCurveKey": 62,
+      "SharedString": 63,
+      "DateTime": 64,
+      "RaycastParams": 65,
+      "RaycastResult": 66,
+      "OverlapParams": 67,
+      "LazyTable": 68,
+      "DebugTable": 69,
+      "CatalogSearchParams": 70,
+      "OptionalCoordinateFrame": 71,
+      "CSGPropertyData": 72,
+      "UniqueId": 73,
+      "Font": 74,
+      "SharedTable": 75,
+      "SharedTableIterator": 76,
+      "AnimationMask": 77,
+      "AnimationPose": 78,
+      "ClipEvaluator": 79,
+      "OpenCloudModel": 80,
+      "InstanceRef": 81,
+      "SecurityCapabilities": 82,
+      "ArticulatedJoint": 83,
+      "AnimationContext": 84,
+      "Secret": 85,
+      "Buffer": 86,
+      "Path2DControlPoint": 87,
+      "ReplicationPV": 88,
+      "FacsReplicationData": 89,
+      "AnimationMaskModifier": 90,
+      "Content": 91,
+      "NetAssetHandle": 92,
+      "NetAssetRef": 93,
+      "Object": 94,
+      "AdReward": 95,
+      "AssetContentMap": 96,
+      "SlimReplicationData": 97,
+      "User": 98,
+      "WebViewParams": 99,
+      "AnimTrackPlayState": 100,
+      "AnimTrackMetadata": 101,
+      "AnimTrackWeight": 102,
+      "ScopedInstanceIdentity": 103
+    }
+  }
+}
